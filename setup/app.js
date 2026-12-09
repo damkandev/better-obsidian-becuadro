@@ -179,10 +179,14 @@ function view(frame) {
 
   if (state.step === "welcome") {
     pixels(frame, x, y, ICON, S.paper)
-    pixels(frame, x + ICON[0].length + 4, y + 3, WORD, S.paper)
+    if (box.columns >= ICON[0].length + 4 + WORD[0].length) {
+      pixels(frame, x + ICON[0].length + 4, y + 3, WORD, S.paper)
+    } else {
+      text(frame, x + ICON[0].length + 3, y + 5, "becuadro", S.strong)
+    }
     y += 12
     text(frame, x, y, `better-obsidian-becuadro  v${VERSION}`, S.skyBold)
-    text(frame, x, y + 1, "Pitches y tareas en Obsidian, con el estilo de Linear.", S.mist)
+    text(frame, x, y + 1, "Pitches y tareas en Obsidian, con el estilo de Linear.", S.mist, box)
     text(frame, x, y + 3, "Uso exclusivo del equipo de becuadro.", S.paper)
     menu(
       frame,
