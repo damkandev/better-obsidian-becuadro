@@ -1,4 +1,4 @@
-# Obsidian like Linear (becuadro)
+# better-obsidian-becuadro
 
 Plugin de Obsidian que le da a la bóveda un aspecto sobrio y denso, al estilo de Linear. Lo usamos en becuadro para llevar pitches y tareas en Obsidian.
 
