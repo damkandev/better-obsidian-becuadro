@@ -1,11 +1,12 @@
-const { Plugin, Menu } = require("obsidian");
+const { Plugin, Menu, ItemView, debounce } = require("obsidian");
 
 // El plugin copia cada valor a data-bl y cada aviso a data-bl-nuevo. El dibujo vive en styles.css.
 const marcables = ["estado", "prioridad", "tamaño"].flatMap(clave => [
   `.bases-tbody .bases-td[data-property="note.${clave}"]`,
   `.metadata-property[data-property-key="${clave}"]`
 ]).concat(".bases-group-value", ".becuadro-vista td:not(:first-child)").join(",");
-const avisables = ".nav-file-title, .nav-folder-title, .bases-tbody .internal-link, .becuadro-vista .internal-link";
+const avisables = ".nav-file-title, .nav-folder-title, .bases-tbody .internal-link, .becuadro-vista .internal-link, .bl-avance .internal-link";
+const VISTA = "becuadro-avance";
 const catalogo = "operacion/opciones.md";
 
 module.exports = class Linear extends Plugin {
@@ -14,21 +15,32 @@ module.exports = class Linear extends Plugin {
     const raiz = workspace.containerEl;
 
     // Panel lateral: la nota se abre a la derecha y la vista queda donde estaba.
-    let panel;
+    // Se recuerda cuál es el panel para reutilizarlo después de reiniciar Obsidian.
     const abrir = file => {
-      if (!panel || workspace.getLeafById(panel.id) !== panel) panel = workspace.getLeaf("split", "vertical");
+      let panel = workspace.getLeafById(this.app.loadLocalStorage("becuadro-panel"));
+      if (!panel) this.app.saveLocalStorage("becuadro-panel", (panel = workspace.getLeaf("split", "vertical")).id);
       panel.openFile(file);
     };
     // Con Cmd, Ctrl, Shift o Alt se conserva el comportamiento de Obsidian.
     this.registerDomEvent(document, "click", evt => {
       if (evt.button || evt.metaKey || evt.ctrlKey || evt.shiftKey || evt.altKey) return;
-      const enlace = evt.target.closest?.(".bases-view .internal-link, .becuadro-vista .internal-link");
+      const enlace = evt.target.closest?.(".bases-view .internal-link, .becuadro-vista .internal-link, .bl-avance .internal-link");
       const file = enlace && vault.getFileByPath(enlace.dataset.href || "");
       if (!file) return;
       evt.preventDefault();
       evt.stopPropagation();
       abrir(file);
     }, true);
+
+    // Avance: zona de gráficos, en una pestaña propia.
+    this.registerView(VISTA, leaf => new Avance(leaf));
+    const verAvance = async () => {
+      const leaf = workspace.getLeavesOfType(VISTA)[0] || workspace.getLeaf("tab");
+      await leaf.setViewState({ type: VISTA, active: true });
+      workspace.revealLeaf(leaf);
+    };
+    this.addRibbonIcon("bar-chart-2", "Avance", verAvance);
+    this.addCommand({ id: "avance", name: "Abrir avance", callback: verAvance });
 
     let cuadro = 0;
     let aviso = () => null;
@@ -155,4 +167,157 @@ function instalarVistos(plugin, abrir, repintar) {
     for (const [r, m] of nuevos) if (r.startsWith(ruta + "/")) { hay = true; menciones += m; }
     return hay ? String(menciones) : null;
   };
+}
+
+// ── Avance ────────────────────────────────────────────────────────────────────
+// Gráficos del sprint, los pitches y el backlog. Cuenta tareas, no horas: hoy casi ninguna
+// tarea tiene tamaño. Una tarea está lista en "listo" o "deployed"; el recuento del equipo
+// usa "entregada", que es más estricto (no acredita lo que ya estaba listo al entrar al sprint).
+const estadosTarea = ["listo", "deployed", "staged", "cooking", "no comenzado", "descartado"];
+const horas = { s: 4, m: 8, l: 16 };
+const lista = valor => Array.isArray(valor) ? valor : [];
+const estaLista = estado => estado === "listo" || estado === "deployed";
+
+class Avance extends ItemView {
+  getViewType() { return VISTA; }
+  getDisplayText() { return "Avance"; }
+  getIcon() { return "bar-chart-2"; }
+
+  async onOpen() {
+    const redibujar = debounce(() => this.dibujar(), 300, true);
+    for (const evento of ["changed", "resolved"]) this.registerEvent(this.app.metadataCache.on(evento, redibujar));
+    for (const evento of ["delete", "rename"]) this.registerEvent(this.app.vault.on(evento, redibujar));
+    this.dibujar();
+  }
+
+  dibujar() {
+    const { metadataCache: meta, vault } = this.app;
+    const opciones = meta.getCache(catalogo)?.frontmatter || {};
+    const ciclos = lista(opciones.ciclos);
+    const tareas = [];
+    const pitches = [];
+    for (const file of vault.getMarkdownFiles()) {
+      const fm = meta.getFileCache(file)?.frontmatter;
+      if (fm?.tipo === "tarea" && file.path.startsWith("operacion/tareas/")) tareas.push({ file, fm });
+      else if (fm?.tipo === "pitch" && file.path.startsWith("operacion/pitches/")) pitches.push({ file, fm });
+    }
+    const sprint = ciclos.includes(this.sprint) ? this.sprint : opciones.sprint_actual || ciclos[0];
+    // El registro de una tarea en un sprint queda congelado cuando el sprint termina.
+    const registros = s => tareas.map(t => lista(t.fm.historial_sprints).find(r => r?.sprint === s && !r.retirado)).filter(Boolean);
+    const cuenta = (items, clave) => items.reduce((mapa, item) => mapa.set(clave(item), (mapa.get(clave(item)) || 0) + 1), new Map());
+
+    const el = this.contentEl;
+    el.empty();
+    el.addClass("bl-avance");
+    const cabecera = el.createDiv({ cls: "bl-cabecera" });
+    cabecera.createEl("h1", { text: "Avance" });
+    if (!sprint) {
+      el.createEl("p", { text: "Agrega los sprints del proyecto en operacion/opciones.md." });
+      return;
+    }
+    const select = cabecera.createEl("select", { cls: "dropdown", attr: { "aria-label": "Sprint" } });
+    for (const ciclo of ciclos) select.createEl("option", { text: ciclo, value: ciclo });
+    select.value = sprint;
+    select.onchange = () => { this.sprint = select.value; this.dibujar(); };
+
+    // Cifras del sprint.
+    const actual = registros(sprint);
+    const listas = actual.filter(r => estaLista(r.estado)).length;
+    const abiertas = actual.filter(r => !estaLista(r.estado) && r.estado !== "descartado").length;
+    const conTamaño = actual.filter(r => horas[String(r.tamaño).toLowerCase()]);
+    const cifras = el.createDiv({ cls: "bl-cifras" });
+    const cifra = (nombre, valor, nota) => {
+      const caja = cifras.createDiv({ cls: "bl-cifra" });
+      caja.createDiv({ cls: "bl-cifra-nombre", text: nombre });
+      caja.createDiv({ cls: "bl-cifra-valor", text: String(valor) });
+      caja.createDiv({ cls: "bl-cifra-nota", text: nota });
+    };
+    cifra("Comprometidas", actual.length, "tareas en " + sprint);
+    cifra("Listas", listas, actual.length ? Math.round(listas / actual.length * 100) + " % del sprint" : "sin tareas");
+    cifra("Por terminar", abiertas, "sin contar descartadas");
+    cifra("Sin tamaño", actual.length - conTamaño.length,
+      conTamaño.reduce((suma, r) => suma + horas[String(r.tamaño).toLowerCase()], 0) + " h con tamaño");
+
+    const rejilla = el.createDiv({ cls: "bl-rejilla" });
+    const tarjeta = (titulo, vacio) => {
+      const caja = rejilla.createDiv({ cls: "bl-tarjeta" });
+      caja.createEl("h2", { text: titulo });
+      if (vacio) caja.createEl("p", { cls: "bl-vacio", text: vacio });
+      return caja;
+    };
+    // Fila con nombre, barra y cifra. Las barras de una tarjeta comparten escala (max).
+    const fila = (caja, nombre, hecho, total, max, clave) => {
+      const f = caja.createDiv({ cls: "bl-fila", attr: { "aria-label": `${hecho} de ${total} listas` } });
+      const n = f.createDiv({ cls: "bl-fila-nombre bl-icono" });
+      if (clave) n.dataset.bl = clave;
+      if (typeof nombre === "string") n.createSpan({ text: nombre });
+      else n.createEl("a", { cls: "internal-link", text: nombre.basename, href: nombre.path, attr: { "data-href": nombre.path } });
+      const pista = f.createDiv({ cls: "bl-pista" });
+      pista.style.width = (max ? total / max * 100 : 0) + "%";
+      pista.createDiv({ cls: "bl-hecho" }).style.width = (total ? hecho / total * 100 : 0) + "%";
+      f.createDiv({ cls: "bl-fila-cifra", text: total ? `${hecho}/${total}` : "—" });
+    };
+
+    // Estado del sprint: una barra partida y su leyenda con las cantidades.
+    const porEstado = cuenta(actual, r => r.estado || "no comenzado");
+    const estado = tarjeta("Estado del sprint", actual.length ? "" : "Sin tareas comprometidas en este sprint.");
+    if (actual.length) {
+      const barra = estado.createDiv({ cls: "bl-segmentos" });
+      const leyenda = estado.createDiv({ cls: "bl-leyenda" });
+      for (const e of [...new Set([...estadosTarea, ...porEstado.keys()])]) {
+        const n = porEstado.get(e);
+        if (!n) continue;
+        const segmento = barra.createDiv({ cls: "bl-segmento", attr: { "aria-label": `${e}: ${n} de ${actual.length}` } });
+        segmento.dataset.bl = e;
+        segmento.style.flexGrow = n;
+        const item = leyenda.createDiv({ cls: "bl-icono" });
+        item.dataset.bl = e;
+        item.createSpan({ text: e });
+        item.createSpan({ cls: "bl-fila-cifra", text: String(n) });
+      }
+    }
+
+    // Carga por persona en el sprint.
+    const personas = cuenta(actual, r => r.encargado || "Sin encargado");
+    const carga = tarjeta("Carga por persona", personas.size ? "" : "Sin tareas comprometidas en este sprint.");
+    for (const [persona, total] of [...personas].sort((a, b) => b[1] - a[1])) {
+      fila(carga, persona, actual.filter(r => (r.encargado || "Sin encargado") === persona && estaLista(r.estado)).length,
+        total, Math.max(...personas.values()));
+    }
+
+    // Pitches: tareas listas sobre tareas vinculadas, sin las descartadas.
+    const porPitch = new Map();
+    for (const t of tareas) {
+      const nombre = String(t.fm.pitch || "").replace(/^\[\[|\]\]$/g, "").split("|")[0];
+      const destino = nombre && meta.getFirstLinkpathDest(nombre, t.file.path)?.path;
+      if (destino && t.fm.estado !== "descartado") porPitch.set(destino, [...(porPitch.get(destino) || []), t]);
+    }
+    const tarjetaPitches = tarjeta("Pitches", pitches.length ? "" : "Sin pitches todavía.");
+    const maxPitch = Math.max(1, ...[...porPitch.values()].map(v => v.length));
+    for (const p of pitches.sort((a, b) => a.file.basename.localeCompare(b.file.basename, "es"))) {
+      const suyas = porPitch.get(p.file.path) || [];
+      fila(tarjetaPitches, p.file, suyas.filter(t => estaLista(t.fm.estado)).length, suyas.length, maxPitch, p.fm.estado);
+    }
+
+    // Sprints: lo comprometido y lo que quedó listo en cada uno.
+    const tarjetaSprints = tarjeta("Sprints");
+    const porSprint = ciclos.map(c => [c, registros(c)]);
+    const maxSprint = Math.max(1, ...porSprint.map(([, r]) => r.length));
+    for (const [c, r] of porSprint) fila(tarjetaSprints, c, r.filter(x => estaLista(x.estado)).length, r.length, maxSprint);
+
+    // Backlog: tareas abiertas fuera del sprint actual, por prioridad.
+    const backlog = tareas.filter(t => t.fm.sprint_asignado !== opciones.sprint_actual &&
+      !estaLista(t.fm.estado) && t.fm.estado !== "descartado");
+    const prioridades = cuenta(backlog, t => t.fm.prioridad || "sin prioridad");
+    const tarjetaBacklog = tarjeta("Backlog por prioridad", backlog.length ? "" : "Sin tareas abiertas fuera del sprint.");
+    for (const prioridad of ["alta", "media", "baja", "sin prioridad"]) {
+      const n = prioridades.get(prioridad);
+      if (!n) continue;
+      const f = tarjetaBacklog.createDiv({ cls: "bl-fila", attr: { "aria-label": `${n} de ${backlog.length} tareas` } });
+      const nombre = f.createDiv({ cls: "bl-fila-nombre bl-icono", text: prioridad });
+      nombre.dataset.bl = prioridad;
+      f.createDiv({ cls: "bl-pista bl-llena" }).style.width = n / Math.max(...prioridades.values()) * 100 + "%";
+      f.createDiv({ cls: "bl-fila-cifra", text: String(n) });
+    }
+  }
 }

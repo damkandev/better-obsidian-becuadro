@@ -230,7 +230,8 @@ body.becuadro-linear {
   .bases-td[data-bl] > .bases-table-cell,
   .metadata-property[data-bl] > :is(.becuadro-editor, .metadata-property-value),
   .bases-group-value[data-bl],
-  .becuadro-vista td[data-bl]
+  .becuadro-vista td[data-bl],
+  .bl-icono[data-bl]
 )::before {
   content: "";
   display: var(--bl-icono, none);
@@ -312,7 +313,7 @@ body.becuadro-linear {
 /* ── Sin ver ─────────────────────────────────────────────────────────────────
    main.js pone data-bl-nuevo con la cantidad de notas que me nombran.
    "0": punto neutro. Uno o más: píldora roja con la cuenta, como en Discord. */
-.becuadro-linear :is(.nav-file-title, .bases-td .internal-link, .becuadro-vista .internal-link)[data-bl-nuevo] {
+.becuadro-linear :is(.nav-file-title, .bases-td .internal-link, .becuadro-vista .internal-link, .bl-avance .internal-link)[data-bl-nuevo] {
   color: var(--text-normal);
   font-weight: 600;
 }
@@ -321,6 +322,7 @@ body.becuadro-linear {
   .nav-folder.is-collapsed > .nav-folder-title,
   .bases-td .internal-link,
   .becuadro-vista .internal-link,
+  .bl-avance .internal-link,
   .side-dock-ribbon-action
 )[data-bl-nuevo]::after {
   content: "";
@@ -340,6 +342,7 @@ body.becuadro-linear {
   .nav-folder.is-collapsed > .nav-folder-title,
   .bases-td .internal-link,
   .becuadro-vista .internal-link,
+  .bl-avance .internal-link,
   .side-dock-ribbon-action
 )[data-bl-nuevo]:not([data-bl-nuevo="0"])::after {
   content: attr(data-bl-nuevo);
@@ -354,3 +357,55 @@ body.becuadro-linear {
 }
 .becuadro-linear .side-dock-ribbon-action[data-bl-nuevo] { position: relative; }
 .becuadro-linear .side-dock-ribbon-action[data-bl-nuevo]::after { position: absolute; inset: 0 0 auto auto; margin: 0; }
+
+/* ── Avance: zona de gráficos ────────────────────────────────────────────────
+   Barras delgadas, separación de 2px entre partes, texto siempre en tinta de texto.
+   El color va solo en las marcas: acento para lo listo, gris para el resto. */
+.bl-avance { padding: 24px 32px 48px; font-size: var(--font-ui-small); }
+.bl-avance > * { max-width: 960px; margin-inline: auto; }
+.bl-cabecera { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.bl-cabecera h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
+.bl-avance h2 { margin: 0 0 12px; font-size: var(--font-ui-small); font-weight: 500; color: var(--text-muted); }
+
+.bl-cifras, .bl-rejilla { display: grid; gap: 12px; }
+.bl-cifras { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+.bl-rejilla { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.bl-cifra, .bl-tarjeta {
+  padding: 14px 16px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+}
+.bl-cifra-nombre, .bl-cifra-nota, .bl-vacio { color: var(--text-muted); }
+.bl-cifra-valor { margin-block: 2px; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
+.bl-cifra-nota { font-size: var(--font-ui-smaller); }
+.bl-vacio { margin: 0; }
+
+.bl-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 55%) minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+.bl-fila-nombre { display: flex; align-items: center; min-width: 0; }
+.bl-fila-nombre > :is(span, a) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl-fila-nombre .internal-link { text-decoration: none; }
+.bl-fila-nombre .internal-link:hover { text-decoration: underline; }
+.bl-fila-cifra { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }
+.bl-pista {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text-faint) 35%, transparent);
+}
+.bl-hecho, .bl-llena { background: var(--interactive-accent); }
+.bl-hecho { height: 100%; border-radius: 4px; }
+.bl-llena { background: var(--text-muted); }
+.bl-fila:hover :is(.bl-pista, .bl-hecho), .bl-segmento:hover { filter: brightness(1.2); }
+
+.bl-segmentos { display: flex; gap: 2px; height: 8px; margin-block: 4px 14px; }
+.bl-segmento { min-width: 4px; border-radius: 4px; background: var(--bl-color); }
+.bl-segmento[data-bl="descartado"] { opacity: .45; }
+.bl-leyenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 20px; }
+.bl-leyenda > div { display: flex; align-items: center; min-height: 24px; }
+.bl-leyenda .bl-fila-cifra { margin-inline-start: auto; }
