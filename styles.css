@@ -462,3 +462,61 @@ body.becuadro-linear {
 }
 .becuadro-linear .markdown-rendered li:has(.bl-voz) { list-style: none; }
 .becuadro-linear .markdown-rendered li:has(.bl-voz) > .list-bullet { display: none; }
+
+/* ── Microanimaciones ────────────────────────────────────────────────────────
+   Cortas (120–220 ms), sin rebote, solo opacity y transform (más el color del hover).
+   Todo queda fuera si el sistema pide reducir el movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .becuadro-linear { --bl-curva: cubic-bezier(.2, .8, .2, 1); }
+
+  /* Hover de filas y controles */
+  .becuadro-linear :is(
+    .bases-tbody .bases-tr,
+    .nav-file-title,
+    .nav-folder-title,
+    .becuadro-vista tbody tr,
+    .becuadro-editor select,
+    .bl-fila
+  ) { transition: background-color 120ms ease-out, color 120ms ease-out; }
+  .becuadro-linear .empty-state-action { transition: background-color 120ms ease-out, color 120ms ease-out, transform 80ms ease-out; }
+  .becuadro-linear .empty-state-action:active { transform: scale(.98); }
+
+  /* Cambio de estado o prioridad, y aparición del aviso de sin ver: el ícono entra de chico a su tamaño */
+  .becuadro-linear :is(
+    .bases-td[data-bl-cambio] > .bases-table-cell,
+    .metadata-property[data-bl-cambio] > :is(.becuadro-editor, .metadata-property-value)
+  )::before,
+  .becuadro-linear :is(.nav-file-title, .nav-folder-title)[data-bl-nuevo][data-bl-cambio]::after,
+  .becuadro-linear .side-dock-ribbon-action[data-bl-nuevo]::after { animation: bl-salto 220ms var(--bl-curva); }
+
+  /* Panel lateral: el contenido entra desde la derecha */
+  .becuadro-linear .workspace-leaf.bl-entra > .workspace-leaf-content { animation: bl-entra 180ms var(--bl-curva); }
+
+  /* Menús y listas flotantes */
+  .becuadro-linear :is(.menu, .suggestion-container, .prompt) {
+    transform-origin: top;
+    animation: bl-aparece 140ms var(--bl-curva);
+  }
+
+  /* Avance: tarjetas y barras al abrir la vista o cambiar de sprint */
+  .bl-estreno :is(.bl-cifra, .bl-tarjeta) {
+    animation: bl-sube 200ms var(--bl-curva) backwards;
+    animation-delay: calc((sibling-index() - 1) * 20ms);
+  }
+  .bl-estreno :is(.bl-hecho, .bl-llena, .bl-segmentos) {
+    transform-origin: left center;
+    animation: bl-crece 260ms var(--bl-curva) 80ms backwards;
+  }
+
+  /* Pestaña vacía: las acciones entran en fila */
+  .becuadro-linear .empty-state-action {
+    animation: bl-sube 200ms var(--bl-curva) backwards;
+    animation-delay: calc(min(sibling-index(), 8) * 12ms);
+  }
+
+  @keyframes bl-salto { from { opacity: 0; transform: scale(.5); } }
+  @keyframes bl-entra { from { opacity: 0; transform: translateX(8px); } }
+  @keyframes bl-aparece { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  @keyframes bl-sube { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes bl-crece { from { transform: scaleX(0); } }
+}

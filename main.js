@@ -26,11 +26,16 @@ module.exports = class Linear extends Plugin {
     const raiz = workspace.containerEl;
 
     // Panel lateral: la nota se abre a la derecha y la vista queda donde estaba.
+    let ver = () => {};
     // Se recuerda cuál es el panel para reutilizarlo después de reiniciar Obsidian.
     const abrir = file => {
       let panel = workspace.getLeafById(this.app.loadLocalStorage("becuadro-panel"));
       if (!panel) this.app.saveLocalStorage("becuadro-panel", (panel = workspace.getLeaf("split", "vertical")).id);
       panel.openFile(file);
+      ver(file); // Si la nota ya estaba abierta en el panel, Obsidian no avisa que se abrió.
+      // La animación vive en styles.css; aquí solo se pone y se quita la clase.
+      panel.containerEl.addClass("bl-entra");
+      window.setTimeout(() => panel.containerEl.removeClass("bl-entra"), 300);
     };
     // Con Cmd, Ctrl, Shift o Alt se conserva el comportamiento de Obsidian.
     this.registerDomEvent(document, "click", evt => {
@@ -117,22 +122,38 @@ module.exports = class Linear extends Plugin {
 
     let cuadro = 0;
     let aviso = () => null;
+    // Pulso: marca por 400 ms un elemento cuyo valor acaba de cambiar, para que el CSS anime su ícono.
+    // Solo si el elemento ya estaba y sigue mostrando la misma nota: al hacer scroll o redibujar no hay pulso.
+    const origen = new WeakMap();
+    const pulso = el => {
+      el.dataset.blCambio = "";
+      window.setTimeout(() => delete el.dataset.blCambio, 400);
+    };
     const marcar = () => {
       cuadro = 0;
       for (const el of raiz.querySelectorAll(marcables)) {
         let valor = (el.querySelector(".metadata-input-longtext") || el).textContent.trim().toLowerCase();
         if (valor.length > 20) valor = ""; // Texto libre, como el problema de un pitch.
-        if (el.dataset.bl !== valor) el.dataset.bl = valor;
+        if (el.dataset.bl === valor) continue;
+        const nota = el.closest(".bases-tr")?.querySelector("[data-href]")?.dataset.href ??
+          el.closest(".workspace-leaf-content")?.querySelector(".view-header-title")?.textContent;
+        if (el.dataset.bl && valor && origen.get(el) === nota) pulso(el);
+        origen.set(el, nota);
+        el.dataset.bl = valor;
       }
       for (const lista of raiz.querySelectorAll(".empty-state-action-list:not(:has(.bl-accion))")) pintarAcciones(lista);
       for (const el of raiz.querySelectorAll(avisables)) {
         const valor = aviso(el.dataset.path ?? el.dataset.href, el.classList.contains("nav-folder-title"));
         if (valor == null) delete el.dataset.blNuevo;
-        else if (el.dataset.blNuevo !== valor) el.dataset.blNuevo = valor;
+        else if (el.dataset.blNuevo !== valor) {
+          if (el.dataset.blNuevo == null && origen.has(el)) pulso(el);
+          el.dataset.blNuevo = valor;
+        }
+        origen.set(el, true);
       }
     };
     const programar = () => { cuadro ||= requestAnimationFrame(marcar); };
-    aviso = instalarVistos(this, abrir, programar);
+    ({ aviso, ver } = instalarVistos(this, abrir, programar));
     // No observa atributos: escribir data-bl no vuelve a disparar el observador.
     const observador = new MutationObserver(programar);
     // ponytail: solo la ventana principal. Para ventanas emergentes, repetir en workspace.on("window-open").
@@ -235,13 +256,14 @@ function instalarVistos(plugin, abrir, repintar) {
   plugin.register(() => clearTimeout(reloj));
 
   // Sin aviso: null. Con aviso: la cantidad de notas que me nombran ("0" es solo el punto).
-  return (ruta, carpeta) => {
+  const aviso = (ruta, carpeta) => {
     if (!carpeta) return nuevos.has(ruta) ? String(nuevos.get(ruta)) : null;
     let hay = false;
     let menciones = 0;
     for (const [r, m] of nuevos) if (r.startsWith(ruta + "/")) { hay = true; menciones += m; }
     return hay ? String(menciones) : null;
   };
+  return { aviso, ver };
 }
 
 // ── Avance ────────────────────────────────────────────────────────────────────
@@ -262,6 +284,13 @@ class Avance extends ItemView {
     const redibujar = debounce(() => this.dibujar(), 300, true);
     for (const evento of ["changed", "resolved"]) this.registerEvent(this.app.metadataCache.on(evento, redibujar));
     for (const evento of ["delete", "rename"]) this.registerEvent(this.app.vault.on(evento, redibujar));
+    this.estrenar();
+  }
+
+  // Las barras crecen solo al abrir la vista o cambiar de sprint, no cada vez que cambia una nota.
+  estrenar() {
+    this.contentEl.addClass("bl-estreno");
+    window.setTimeout(() => this.contentEl.removeClass("bl-estreno"), 600);
     this.dibujar();
   }
 
@@ -293,7 +322,7 @@ class Avance extends ItemView {
     const select = cabecera.createEl("select", { cls: "dropdown", attr: { "aria-label": "Sprint" } });
     for (const ciclo of ciclos) select.createEl("option", { text: ciclo, value: ciclo });
     select.value = sprint;
-    select.onchange = () => { this.sprint = select.value; this.dibujar(); };
+    select.onchange = () => { this.sprint = select.value; this.estrenar(); };
 
     // Cifras del sprint.
     const actual = registros(sprint);

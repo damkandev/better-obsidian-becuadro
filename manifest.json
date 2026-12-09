@@ -1,7 +1,7 @@
 {
   "id": "becuadro-linear",
   "name": "Estilo Linear de becuadro",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minAppVersion": "1.10.0",
   "description": "Da a la bóveda un aspecto sobrio y denso, al estilo de Linear: tablas compactas, íconos de estado y prioridad, panel lateral, avisos de notas sin ver, gráficos de avance, accesos en la pestaña vacía y transcripciones como chat.",
   "author": "becuadro",
