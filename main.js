@@ -1,4 +1,5 @@
-const { Plugin, Menu, ItemView, debounce } = require("obsidian");
+const { Plugin, Menu, ItemView, Notice, debounce, setIcon } = require("obsidian");
+const { ViewPlugin, Decoration, MatchDecorator } = require("@codemirror/view");
 
 // El plugin copia cada valor a data-bl y cada aviso a data-bl-nuevo. El dibujo vive en styles.css.
 const marcables = ["estado", "prioridad", "tamaño"].flatMap(clave => [
@@ -7,6 +8,16 @@ const marcables = ["estado", "prioridad", "tamaño"].flatMap(clave => [
 ]).concat(".bases-group-value", ".becuadro-vista td:not(:first-child)").join(",");
 const avisables = ".nav-file-title, .nav-folder-title, .bases-tbody .internal-link, .becuadro-vista .internal-link, .bl-avance .internal-link";
 const VISTA = "becuadro-avance";
+// Acciones de la bóveda en la pestaña vacía: [texto, ícono, destino, carpeta donde se copia la plantilla].
+const acciones = [
+  ["Nueva tarea", "square-plus", "operacion/plantillas/Tarea.md", "operacion/tareas"],
+  ["Nuevo pitch", "lightbulb", "operacion/plantillas/Pitch.md", "operacion/pitches"],
+  ["Este sprint", "list-checks", "operacion/vistas/Tareas/Este sprint.base"],
+  ["Backlog sin pitch", "layers", "operacion/vistas/Tareas/Backlog sin pitch.base"],
+  ["Pitches", "table", "operacion/vistas/Pitches/Todos los pitches.base"],
+  ["Weekly con el cliente", "users", "operacion/vistas/Weekly con el cliente.md"],
+  ["Avance", "bar-chart-2", VISTA]
+];
 const catalogo = "operacion/opciones.md";
 
 module.exports = class Linear extends Plugin {
@@ -42,6 +53,68 @@ module.exports = class Linear extends Plugin {
     this.addRibbonIcon("bar-chart-2", "Avance", verAvance);
     this.addCommand({ id: "avance", name: "Abrir avance", callback: verAvance });
 
+    // Reuniones: en las transcripciones (- `18:05:43` **Nombre** — texto) cada hablante lleva
+    // su color, como en un chat. El color de cada nombre se recuerda en este equipo.
+    const voces = this.app.loadLocalStorage("becuadro-voces") || {};
+    const voz = nombre => {
+      if (!(nombre in voces)) {
+        voces[nombre] = Object.keys(voces).length % 7;
+        this.app.saveLocalStorage("becuadro-voces", voces);
+      }
+      return String(voces[nombre]);
+    };
+    // Vista de lectura.
+    this.registerMarkdownPostProcessor(el => {
+      for (const nombre of el.querySelectorAll("li code + strong")) {
+        const resto = nombre.nextSibling;
+        if (resto?.nodeType !== 3 || !resto.textContent.startsWith(" — ") ||
+          !/^\d\d:\d\d/.test(nombre.previousElementSibling.textContent)) continue;
+        resto.textContent = resto.textContent.slice(3);
+        nombre.addClass("bl-voz");
+        nombre.dataset.blVoz = voz(nombre.textContent);
+      }
+    });
+    // Vista de edición: solo agrega clases para el CSS; el texto de la nota no cambia.
+    const decorador = new MatchDecorator({
+      regexp: /`\d\d:\d\d(?::\d\d)?` \*\*([^*\n]+)\*\* — /g,
+      decorate: (add, from, to, match) => {
+        const inicio = from + match[0].indexOf("**") + 2;
+        const fin = inicio + match[1].length;
+        add(inicio, fin, Decoration.mark({ class: "bl-voz", attributes: { "data-bl-voz": voz(match[1]) } }));
+        add(fin + 2, to, Decoration.mark({ class: "bl-voz-raya" }));
+      }
+    });
+    this.registerEditorExtension(ViewPlugin.fromClass(class {
+      constructor(view) { this.decorations = decorador.createDeco(view); }
+      update(cambio) { this.decorations = decorador.updateDeco(cambio, this.decorations); }
+    }, { decorations: plugin => plugin.decorations }));
+
+    // Pestaña vacía: las acciones de la bóveda van antes que las de Obsidian y se abren en esa pestaña.
+    const ejecutar = async ([texto, , destino, carpeta], lista) => {
+      const leaf = workspace.getLeavesOfType("empty").find(l => l.view.containerEl.contains(lista)) || workspace.getLeaf();
+      if (destino === VISTA) return leaf.setViewState({ type: VISTA, active: true });
+      const file = vault.getFileByPath(destino);
+      if (!file) return new Notice("No existe " + destino);
+      if (!carpeta) return leaf.openFile(file);
+      // Como dice el README: copiar la plantilla a su carpeta y cambiarle el nombre.
+      let n = 1;
+      let ruta = `${carpeta}/${texto}.md`;
+      while (vault.getAbstractFileByPath(ruta)) ruta = `${carpeta}/${texto} ${++n}.md`;
+      return leaf.openFile(await vault.create(ruta, await vault.read(file)), { eState: { rename: "all" } });
+    };
+    const pintarAcciones = lista => {
+      const grupo = createFragment();
+      for (const accion of acciones) {
+        const boton = grupo.createDiv({ cls: "text-icon-button tappable mod-pill empty-state-action bl-accion", attr: { role: "button", tabindex: "0" } });
+        setIcon(boton.createSpan({ cls: "text-button-icon" }), accion[1]);
+        boton.createSpan({ cls: "text-button-label", text: accion[0] });
+        boton.onclick = () => ejecutar(accion, lista);
+        boton.onkeydown = evt => { if (evt.key === "Enter" || evt.key === " ") { evt.preventDefault(); boton.click(); } };
+      }
+      grupo.createDiv({ cls: "bl-accion bl-separador" });
+      lista.prepend(grupo);
+    };
+
     let cuadro = 0;
     let aviso = () => null;
     const marcar = () => {
@@ -51,6 +124,7 @@ module.exports = class Linear extends Plugin {
         if (valor.length > 20) valor = ""; // Texto libre, como el problema de un pitch.
         if (el.dataset.bl !== valor) el.dataset.bl = valor;
       }
+      for (const lista of raiz.querySelectorAll(".empty-state-action-list:not(:has(.bl-accion))")) pintarAcciones(lista);
       for (const el of raiz.querySelectorAll(avisables)) {
         const valor = aviso(el.dataset.path ?? el.dataset.href, el.classList.contains("nav-folder-title"));
         if (valor == null) delete el.dataset.blNuevo;
@@ -71,6 +145,7 @@ module.exports = class Linear extends Plugin {
       document.body.classList.remove("becuadro-linear");
       for (const el of raiz.querySelectorAll("[data-bl]")) delete el.dataset.bl;
       for (const el of raiz.querySelectorAll("[data-bl-nuevo]")) delete el.dataset.blNuevo;
+      for (const el of raiz.querySelectorAll(".bl-accion")) el.remove();
     });
   }
 };

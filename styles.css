@@ -28,6 +28,7 @@ body.becuadro-linear.theme-light {
   --text-muted: #5e6269;
   --text-faint: #6b7078;
   --bl-en-curso: var(--color-orange);
+  --bl-voz-tono: 55%; /* Sobre blanco, los nombres de color necesitan más tinta para leerse. */
 }
 
 /* ── Medidas, tipografía y componentes con variable propia ──────────────── */
@@ -429,3 +430,35 @@ body.becuadro-linear {
   color: var(--text-faint);
   font: 11px/18px var(--font-monospace);
 }
+.becuadro-linear .bl-separador { height: 1px; margin: 6px 10px; background: var(--background-modifier-border); }
+
+/* ── Reuniones: transcripción como chat ──────────────────────────────────────
+   main.js marca el nombre (.bl-voz, con su número de color) y la raya que lo sigue.
+   En la línea que se está editando se ve el texto tal como está escrito. */
+.becuadro-linear [data-bl-voz="0"] { --bl-voz: var(--color-blue); }
+.becuadro-linear [data-bl-voz="1"] { --bl-voz: var(--color-pink); }
+.becuadro-linear [data-bl-voz="2"] { --bl-voz: var(--color-green); }
+.becuadro-linear [data-bl-voz="3"] { --bl-voz: var(--color-orange); }
+.becuadro-linear [data-bl-voz="4"] { --bl-voz: var(--color-purple); }
+.becuadro-linear [data-bl-voz="5"] { --bl-voz: var(--color-cyan); }
+.becuadro-linear [data-bl-voz="6"] { --bl-voz: var(--color-red); }
+.becuadro-linear :is(.markdown-rendered, .is-live-preview) :is(.bl-voz, .bl-voz *) {
+  color: color-mix(in srgb, var(--bl-voz) var(--bl-voz-tono, 78%), var(--text-normal));
+  font-weight: 600;
+}
+.becuadro-linear :is(.markdown-rendered, .is-live-preview .cm-line:not(.cm-active)) .bl-voz::after {
+  content: ":";
+  margin-inline-end: .35em;
+  color: var(--text-normal);
+  font-weight: 400;
+}
+.becuadro-linear .is-live-preview .cm-line:not(.cm-active) .bl-voz-raya { font-size: 0; }
+.becuadro-linear .is-live-preview .cm-line:has(.bl-voz):not(.cm-active) .cm-formatting-list { visibility: hidden; }
+.becuadro-linear :is(.is-live-preview .cm-line:has(.bl-voz) .cm-inline-code, .markdown-rendered li:has(.bl-voz) code) {
+  padding: 0;
+  background: none;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.becuadro-linear .markdown-rendered li:has(.bl-voz) { list-style: none; }
+.becuadro-linear .markdown-rendered li:has(.bl-voz) > .list-bullet { display: none; }
