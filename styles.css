@@ -409,3 +409,23 @@ body.becuadro-linear {
 .bl-leyenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 20px; }
 .bl-leyenda > div { display: flex; align-items: center; min-height: 24px; }
 .bl-leyenda .bl-fila-cifra { margin-inline-start: auto; }
+
+/* ── Pestaña vacía: lista de acciones sobria en vez de píldoras ─────────────── */
+.becuadro-linear .empty-state-action-list { gap: 2px; min-width: 260px; }
+.becuadro-linear .empty-state-action {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-m);
+  color: var(--text-muted);
+}
+.becuadro-linear .empty-state-action:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.becuadro-linear .empty-state-action .text-button-icon { color: var(--text-faint); }
+.becuadro-linear .empty-state-hotkey {
+  margin-inline-start: auto;
+  padding: 0 5px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--text-faint);
+  font: 11px/18px var(--font-monospace);
+}
