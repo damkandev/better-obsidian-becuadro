@@ -15,7 +15,23 @@ Lee las personas desde `operacion/opciones.md` (propiedad `personas` del frontma
 
 ## Instalación
 
-1. Copia `main.js`, `manifest.json` y `styles.css` en `.obsidian/plugins/becuadro-linear/` dentro de tu bóveda.
-2. En Obsidian, abre Configuración → Complementos de la comunidad y activa «Estilo Linear de becuadro».
+Requiere Node.js 24 o superior y Obsidian 1.10 o superior.
 
-Requiere Obsidian 1.10 o superior.
+```console
+npx github:damkandev/better-obsidian-becuadro
+```
+
+El instalador busca las bóvedas que Obsidian conoce en tu computador, te deja elegir una (u otra ruta), copia el plugin en `.obsidian/plugins/becuadro-linear/` y lo activa. Después abre la bóveda en Obsidian o recarga los complementos.
+
+Desde una copia del repositorio también sirve:
+
+```console
+npm install
+npm run setup
+```
+
+Para instalarlo a mano, copia `main.js`, `manifest.json` y `styles.css` en `.obsidian/plugins/becuadro-linear/` y activa «Estilo Linear de becuadro» en Configuración → Complementos de la comunidad.
+
+## Licencia
+
+Uso exclusivo del equipo de becuadro. Ver [LICENSE](LICENSE).

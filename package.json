@@ -1,0 +1,12 @@
+{
+  "name": "better-obsidian-becuadro",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Plugin de Obsidian con estilo Linear para becuadro, con su instalador",
+  "license": "SEE LICENSE IN LICENSE",
+  "bin": { "better-obsidian-becuadro": "setup/app.js" },
+  "scripts": { "setup": "node setup/app.js" },
+  "engines": { "node": ">=24" },
+  "dependencies": { "tui": "^0.4.1" }
+}
