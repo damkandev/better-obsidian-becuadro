@@ -1,522 +1,1069 @@
-/* Estilo Linear de becuadro.
-   Casi todo se ajusta con las variables de Obsidian, para convivir con el tema de cada persona.
-   El prefijo body.becuadro-linear gana a los temas, que se cargan después de los plugins. */
+/* Estilo de becuadro.cl: papel, tinta y Commissioner. */
+body.becuadro.theme-light {
+  --papel: #f5f4f0;
+  --papel-hondo: #edebe5;
+  --tinta: #232533;
+  --tinta-suave: #555762;
+  --tinta-tenue: #8b8c94;
 
-/* ── Paleta ─────────────────────────────────────────────────────────────── */
-body.becuadro-linear.theme-dark {
-  --background-primary: #111214;
-  --background-primary-alt: #17181b;
-  --background-secondary: #0d0e0f;
-  --background-secondary-alt: #0d0e0f;
-  --background-modifier-border: #23252a;
-  --background-modifier-border-hover: #30333a;
-  --background-modifier-hover: rgba(255, 255, 255, .05);
-  --text-normal: #e4e5e9;
-  --text-muted: #9a9ea7;
-  --text-faint: #7d828c;
-  --bl-en-curso: var(--color-yellow);
-}
-body.becuadro-linear.theme-light {
-  --background-primary: #fff;
-  --background-primary-alt: #f8f8f9;
-  --background-secondary: #f6f6f7;
-  --background-secondary-alt: #f6f6f7;
-  --background-modifier-border: #e6e6e9;
-  --background-modifier-border-hover: #d4d4d9;
-  --background-modifier-hover: rgba(0, 0, 0, .04);
-  --text-normal: #1c1d21;
-  --text-muted: #5e6269;
-  --text-faint: #6b7078;
-  --bl-en-curso: var(--color-orange);
-  --bl-voz-tono: 55%; /* Sobre blanco, los nombres de color necesitan más tinta para leerse. */
-}
+  --font-interface: Commissioner, -apple-system, sans-serif;
+  --font-text: Commissioner, -apple-system, sans-serif;
 
-/* ── Medidas, tipografía y componentes con variable propia ──────────────── */
-body.becuadro-linear {
-  --font-ui-smaller: 12px;
-  --font-ui-small: 13px;
-  --font-ui-medium: 14px;
-  --radius-s: 4px;
-  --radius-m: 6px;
-  --radius-l: 8px;
-  --radius-xl: 10px;
-  --shadow-s: 0 1px 2px rgba(0, 0, 0, .08);
-  --shadow-l: 0 4px 16px rgba(0, 0, 0, .16);
-  --input-shadow: inset 0 0 0 1px var(--background-modifier-border);
-  --input-shadow-hover: inset 0 0 0 1px var(--background-modifier-border-hover);
+  --background-primary: var(--papel);
+  --background-primary-alt: #efede8;
+  --background-secondary: var(--papel-hondo);
+  --background-secondary-alt: #e6e4dd;
+  --background-modifier-border: rgb(35 37 51 / 10%);
+  --background-modifier-border-hover: rgb(35 37 51 / 18%);
+  --background-modifier-border-focus: rgb(35 37 51 / 30%);
+  --background-modifier-hover: rgb(35 37 51 / 6%);
+  --background-modifier-active-hover: rgb(35 37 51 / 9%);
+  --background-modifier-form-field: var(--papel);
 
-  --h1-size: 1.5em;
-  --h2-size: 1.25em;
-  --h3-size: 1.1em;
-  --h4-size: 1em;
-  --h5-size: 1em;
-  --h6-size: 1em;
-  --h1-weight: 600;
-  --h2-weight: 600;
+  --text-normal: var(--tinta);
+  --text-muted: var(--tinta-suave);
+  --text-faint: var(--tinta-tenue);
+  --text-accent: var(--tinta);
+  --text-accent-hover: var(--tinta-suave);
+  --text-on-accent: var(--papel);
+  --text-selection: rgb(116 149 191 / 30%);
+  --icon-color: var(--tinta-suave);
+  --icon-color-hover: var(--tinta);
+
+  --color-accent: var(--tinta);
+  --interactive-accent: var(--tinta);
+  --interactive-accent-hover: #2c2f3e;
+  --checkbox-color: var(--tinta);
+  --link-color: var(--tinta);
+  --link-color-hover: var(--tinta-suave);
+  --link-external-color: var(--tinta);
+
+  --nav-item-background-active: rgb(35 37 51 / 8%);
+  --titlebar-background: var(--papel-hondo);
+  --titlebar-background-focused: var(--papel-hondo);
+  --ribbon-background: var(--papel-hondo);
+  --tab-background-active: var(--papel);
+
+  --h1-weight: 800;
+  --h2-weight: 700;
   --h3-weight: 600;
-  --inline-title-size: 1.5em;
-  --inline-title-weight: 600;
-
-  --link-color: var(--text-normal);
-  --link-color-hover: var(--text-normal);
-  --link-unresolved-color: var(--text-muted);
-  --link-external-color: var(--text-normal);
-  --link-external-color-hover: var(--text-normal);
-  --link-decoration-thickness: 1px;
-
-  --tag-color: var(--text-muted);
-  --tag-color-hover: var(--text-normal);
-  --tag-background: transparent;
-  --tag-background-hover: var(--background-modifier-hover);
-  --tag-border-width: 1px;
-  --tag-border-color: var(--background-modifier-border);
-  --tag-border-color-hover: var(--background-modifier-border-hover);
-  --tag-padding-y: .1em;
-
-  --callout-radius: var(--radius-m);
-
-  --nav-item-size: var(--font-ui-small);
-  --nav-item-radius: var(--radius-s);
-  --nav-item-background-selected: var(--background-modifier-hover);
-  --nav-item-weight-active: 500;
-
-  --tab-font-size: var(--font-ui-small);
-  --tab-curve: 0;
-  --tab-radius-active: var(--radius-m) var(--radius-m) 0 0;
-  --tab-divider-color: var(--background-modifier-border);
-
-  --metadata-gap: 0;
-  --metadata-label-width: 8.5em;
-  --metadata-label-font-size: var(--font-ui-small);
-  --metadata-input-font-size: var(--font-ui-small);
-  --metadata-input-height: 28px;
-  --metadata-property-radius: var(--radius-s);
-  --metadata-property-radius-hover: var(--radius-s);
-  --metadata-property-radius-focus: var(--radius-s);
-  --metadata-property-box-shadow-hover: none;
-  --metadata-property-background-hover: var(--background-modifier-hover);
-
-  --bases-table-font-size: var(--font-ui-small);
-  --bases-table-row-height: 32px;
-  --bases-table-header-color: var(--text-muted);
-  --bases-table-header-weight: 500;
-  --bases-table-header-icon-display: none;
-  --bases-table-column-border-width: 0;
-  --bases-table-container-border-width: 0;
-  --bases-table-border-color: var(--background-modifier-border);
-  --bases-table-row-background-hover: var(--background-modifier-hover);
-  --bases-table-group-background: var(--background-primary-alt);
-  --bases-group-heading-value-size: var(--font-ui-small);
-  --bases-group-heading-value-weight: 500;
+}
+body.becuadro :is(.inline-title, .markdown-rendered :is(h1, h2), .cm-header-1, .cm-header-2) {
+  letter-spacing: -0.03em;
 }
 
-/* ── Texto de las notas ─────────────────────────────────────────────────── */
-.becuadro-linear :is(.inline-title, .markdown-rendered :is(h1, h2, h3), .HyperMD-header) {
-  letter-spacing: -.015em;
-}
-.becuadro-linear :is(.markdown-rendered a, .cm-hmd-internal-link, .cm-link) {
-  text-decoration-color: var(--text-faint);
-  text-underline-offset: 2px;
-}
-.becuadro-linear .callout {
-  border: 1px solid var(--background-modifier-border);
-  background: var(--background-primary-alt);
-}
-
-/* ── Tablas de Bases ────────────────────────────────────────────────────── */
-.becuadro-linear .bases-table-header-name {
-  overflow: hidden;
-  font-size: 11px;
-  letter-spacing: .04em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-}
-/* La línea del encabezado llega al borde aunque las columnas no llenen la vista. */
-.becuadro-linear .bases-thead { min-width: 100%; }
-.becuadro-linear .bases-group-heading { background: var(--bases-table-group-background); }
-.becuadro-linear .bases-td .internal-link { text-decoration: none; }
-.becuadro-linear .bases-td .internal-link:hover { text-decoration: underline; }
-
-/* ── Propiedades de la nota: dos columnas, como el panel lateral de Linear ─ */
-.becuadro-linear .metadata-properties-title {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-.becuadro-linear .metadata-property-icon { --icon-size: 14px; color: var(--text-faint); }
-/* Algunos temas pintan la clave como campo de formulario. */
-.becuadro-linear .metadata-property-key-input:not(:focus) { background: transparent; border-color: transparent; }
-.becuadro-linear .markdown-source-view .metadata-container,
-.becuadro-linear .markdown-preview-view .metadata-container {
-  border-bottom: 1px solid var(--background-modifier-border);
+/* El grano de papel de becuadro.cl, sobre toda la ventana. */
+body.becuadro::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384'%3E %3Cfilter id='paper' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E %3CfeTurbulence type='fractalNoise' baseFrequency='.43' numOctaves='3' stitchTiles='stitch' result='grain'/%3E %3CfeTurbulence type='fractalNoise' baseFrequency='.065 .23' numOctaves='4' stitchTiles='stitch'/%3E %3CfeComposite in2='grain' operator='arithmetic' k2='.32' k3='.68'/%3E %3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.5 0 0 0 0 1'/%3E %3C/filter%3E %3Crect width='100%25' height='100%25' filter='url(%23paper)'/%3E %3C/svg%3E");
+  mix-blend-mode: hard-light;
+  opacity: 0.035;
 }
 
-/* Selectores de becuadro-propiedades */
-.becuadro-linear div.becuadro-editor {
+/* El panel lateral izquierdo muestra solo la navegación: sin explorador, búsqueda ni marcadores. */
+.mod-left-split .workspace-tab-header {
+  display: none;
+}
+
+.bq-fila {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-inline-start: 8px;
-  font-size: var(--font-ui-small);
-}
-.becuadro-linear :is(.becuadro-editor select, select.becuadro-editor) {
-  height: 24px;
-  font-size: var(--font-ui-small);
+  height: 28px;
+  padding: 0 8px 0 calc(8px + var(--nivel, 0) * 16px);
   border-radius: var(--radius-s);
+  color: var(--nav-item-color);
+  font-size: var(--nav-item-size);
+  cursor: var(--cursor);
+  user-select: none;
 }
-/* El texto del selector queda alineado con el resto de los valores. */
-.becuadro-linear div.becuadro-editor select { margin-inline-start: -6px; padding-inline-start: 6px; }
-.becuadro-linear .becuadro-editor select:not(:focus):not(:hover) { background-color: transparent; box-shadow: none; }
-
-/* Tamaño: chip monoespaciado */
-.becuadro-linear :is(
-  .bases-td:is([data-bl="s"], [data-bl="m"], [data-bl="l"]) > select,
-  .bases-td:is([data-bl="s"], [data-bl="m"], [data-bl="l"]) .metadata-input-longtext,
-  .metadata-property:is([data-bl="s"], [data-bl="m"], [data-bl="l"]) select
-) {
-  appearance: none;
-  field-sizing: content;
+.bq-fila:hover {
+  background: var(--nav-item-background-hover);
+  color: var(--nav-item-color-hover);
+}
+.bq-fila:active {
+  background: var(--background-modifier-active-hover);
+}
+.bq-fila.is-active {
+  background: var(--nav-item-background-active);
+  color: var(--nav-item-color-active);
+}
+.bq-icono {
+  display: flex;
   flex: none;
-  width: auto;
-  min-width: 22px;
-  height: 20px;
-  margin-inline: 0;
-  padding: 0 6px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--background-modifier-border-hover);
-  background: none;
-  color: var(--text-muted);
-  font: 500 11px/18px var(--font-monospace);
-  text-align: center;
-  text-transform: uppercase;
+  color: var(--icon-color);
 }
-/* En las tablas, el selector parte donde parte el encabezado de su columna. */
-.becuadro-linear .bases-td.becuadro-control > select {
-  width: calc(100% - 4px);
-  margin-inline: 2px;
-  padding-inline: 6px;
+.bq-icono svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
+}
+.bq-texto {
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.becuadro-linear .bases-td.becuadro-control[data-bl]:not([data-bl=""]) > select { width: auto; margin-inline: 8px; }
-/* Sin valor: la celda queda limpia y "Sin asignar" aparece al pasar por la fila o al enfocar. */
-.becuadro-linear .bases-td.becuadro-control > select:has(option[value=""]:checked) { color: transparent; }
-.becuadro-linear :is(.bases-tr:hover, .bases-tr:focus-within) > .becuadro-control > select:has(option[value=""]:checked) { color: var(--text-faint); }
-.becuadro-linear .becuadro-vista td:is([data-bl="s"], [data-bl="m"], [data-bl="l"]) {
-  font-family: var(--font-monospace);
-  font-size: 11px;
-  text-transform: uppercase;
-  color: var(--text-muted);
+.bq-icono {
+  position: relative;
 }
-
-/* Tablas de la weekly y del recuento (becuadro-propiedades) */
-.becuadro-linear .becuadro-vista table { font-size: var(--font-ui-small); line-height: 1.45; }
-.becuadro-linear .becuadro-vista th {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-.becuadro-linear .becuadro-vista tbody tr:hover { background: var(--background-modifier-hover); }
-.becuadro-linear .becuadro-vista .internal-link { text-decoration: none; }
-.becuadro-linear .becuadro-vista .internal-link:hover { text-decoration: underline; }
-/* data-bl solo lleva valores cortos: el ícono y su texto no se separan. */
-.becuadro-linear .becuadro-vista td[data-bl]:not([data-bl=""]) { white-space: nowrap; }
-
-/* ── Íconos de estado y prioridad ───────────────────────────────────────────
-   main.js copia el valor a data-bl. Cada valor fija variables y un solo ::before las dibuja:
-   anillo con relleno parcial, disco con marca calada o barras de señal. */
-.becuadro-linear :is(
-  .bases-td[data-bl] > .bases-table-cell,
-  .metadata-property[data-bl] > :is(.becuadro-editor, .metadata-property-value),
-  .bases-group-value[data-bl],
-  .becuadro-vista td[data-bl],
-  .bl-icono[data-bl]
-)::before {
-  content: "";
-  display: var(--bl-icono, none);
-  flex: none;
-  box-sizing: border-box;
-  width: 14px;
-  height: 14px;
-  margin-inline-end: 6px;
-  padding: 2px;
-  vertical-align: -2px;
-  border: var(--bl-borde, 1.5px solid var(--bl-color));
-  border-radius: var(--bl-radio, 50%);
-  background: var(--bl-fondo, conic-gradient(var(--bl-color) var(--bl-avance, 0%), transparent 0) content-box);
-  -webkit-mask: var(--bl-calado, none) center / contain no-repeat;
-}
-/* Bases mide el contenido para dar ancho a la columna: el espacio del ícono se reserva
-   desde el primer dibujo, antes de que exista data-bl. */
-.becuadro-linear .bases-td:is([data-property="note.estado"], [data-property="note.prioridad"]) .metadata-input-longtext {
-  padding-inline-start: 28px;
-}
-.becuadro-linear .bases-td[data-bl] > .bases-table-cell { position: relative; }
-.becuadro-linear .bases-td[data-bl] > .bases-table-cell::before {
+.bq-flecha {
   position: absolute;
-  inset: calc(50% - 7px) auto auto 8px;
-  margin: 0;
-  pointer-events: none;
+  inset: 0;
+  display: flex;
+  opacity: 0;
 }
-.becuadro-linear .metadata-property[data-bl] > .becuadro-editor::before { margin: 0; }
-.becuadro-linear .metadata-property[data-bl] > .metadata-property-value::before { margin-inline: 8px -2px; align-self: center; }
-
-.becuadro-linear [data-bl="no comenzado"] { --bl-icono: inline-block; --bl-color: var(--text-faint); }
-.becuadro-linear [data-bl="shaping"] { --bl-icono: inline-block; --bl-color: var(--text-muted); --bl-avance: 33%; }
-.becuadro-linear [data-bl="betting table"] { --bl-icono: inline-block; --bl-color: var(--text-muted); --bl-avance: 66%; }
-.becuadro-linear :is([data-bl="cooking"], [data-bl="building"]) { --bl-icono: inline-block; --bl-color: var(--bl-en-curso); --bl-avance: 50%; }
-.becuadro-linear [data-bl="staged"] { --bl-icono: inline-block; --bl-color: var(--color-blue); --bl-avance: 75%; }
-.becuadro-linear [data-bl="deployed"] { --bl-icono: inline-block; --bl-color: var(--color-purple); --bl-avance: 90%; }
-.becuadro-linear :is([data-bl="backlog"], [data-bl="listo"], [data-bl="done"], [data-bl="descartado"], [data-bl="deprecado"]) {
-  --bl-icono: inline-block;
-  --bl-color: var(--text-faint);
-  --bl-borde: 0;
-  --bl-fondo: var(--bl-color);
+.bq-carpeta:hover .bq-icono > svg {
+  opacity: 0;
 }
-.becuadro-linear :is([data-bl="listo"], [data-bl="done"]) {
-  --bl-color: var(--interactive-accent);
-  --bl-calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='m'%3E%3Crect width='14' height='14' fill='%23fff'/%3E%3Cpath d='M4 7.3l2.1 2.1L10 5.2' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/mask%3E%3Crect width='14' height='14' mask='url(%23m)'/%3E%3C/svg%3E");
+.bq-carpeta:hover .bq-flecha {
+  opacity: 1;
 }
-.becuadro-linear :is([data-bl="descartado"], [data-bl="deprecado"]) {
-  --bl-calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cmask id='m'%3E%3Crect width='14' height='14' fill='%23fff'/%3E%3Cpath d='M4.8 4.8l4.4 4.4m0-4.4l-4.4 4.4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/mask%3E%3Crect width='14' height='14' mask='url(%23m)'/%3E%3C/svg%3E");
-}
-.becuadro-linear [data-bl="backlog"] {
-  --bl-calado: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Ccircle cx='7' cy='7' r='6.2' fill='none' stroke='%23000' stroke-width='1.5' stroke-dasharray='1.95'/%3E%3C/svg%3E");
+.bq-carpeta.is-open .bq-flecha {
+  transform: rotate(90deg);
 }
 
-/* Prioridad: barras de señal. Los grupos de las vistas usan "1 · Alta". */
-.becuadro-linear :is([data-bl="alta"], [data-bl="media"], [data-bl="baja"], [data-bl^="1 · "], [data-bl^="2 · "], [data-bl^="3 · "]) {
-  --bl-icono: inline-block;
-  --bl-borde: 0;
-  --bl-radio: 0;
-  --bl-b2: var(--text-muted);
-  --bl-b3: var(--text-muted);
-  --bl-fondo:
-    linear-gradient(var(--text-muted), var(--text-muted)) 1px 100% / 3px 5px no-repeat,
-    linear-gradient(var(--bl-b2), var(--bl-b2)) 5.5px 100% / 3px 8px no-repeat,
-    linear-gradient(var(--bl-b3), var(--bl-b3)) 10px 100% / 3px 11px no-repeat;
+.bq-nav {
+  padding: 8px 6px;
 }
-.becuadro-linear :is([data-bl="media"], [data-bl="baja"], [data-bl^="2 · "], [data-bl^="3 · "]) {
-  --bl-b3: color-mix(in srgb, var(--text-muted) 30%, transparent);
-}
-.becuadro-linear :is([data-bl="baja"], [data-bl^="3 · "]) {
-  --bl-b2: color-mix(in srgb, var(--text-muted) 30%, transparent);
+.bq-arbol {
+  margin-top: 12px;
 }
 
-/* ── Foco visible con teclado ───────────────────────────────────────────── */
-.becuadro-linear :is(button, select, summary, a, [role="button"], .clickable-icon, .internal-link, input[type="checkbox"]):focus-visible {
-  outline: 2px solid var(--interactive-accent);
-  outline-offset: 0;
+.bq-inicio-cuerpo {
+  max-width: 640px;
+  margin: 72px auto;
+  padding: 0 24px;
 }
-
-/* ── Sin ver ─────────────────────────────────────────────────────────────────
-   main.js pone data-bl-nuevo con la cantidad de notas que me nombran.
-   "0": punto neutro. Uno o más: píldora roja con la cuenta, como en Discord. */
-.becuadro-linear :is(.nav-file-title, .bases-td .internal-link, .becuadro-vista .internal-link, .bl-avance .internal-link)[data-bl-nuevo] {
-  color: var(--text-normal);
+.bq-inicio h1 {
+  margin: 0 0 32px 8px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+}
+.bq-seccion {
+  margin: 24px 8px 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
   font-weight: 600;
 }
-.becuadro-linear :is(
-  .nav-file-title,
-  .nav-folder.is-collapsed > .nav-folder-title,
-  .bases-td .internal-link,
-  .becuadro-vista .internal-link,
-  .bl-avance .internal-link,
-  .side-dock-ribbon-action
-)[data-bl-nuevo]::after {
-  content: "";
-  display: inline-block;
+.bq-lugar {
+  margin-left: auto;
   flex: none;
-  align-self: center;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+/* Microanimaciones. Cortas y con salida suave; se apagan con "reducir movimiento". */
+@media (prefers-reduced-motion: no-preference) {
+  .bq-fila {
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+  .bq-icono > svg,
+  .bq-flecha {
+    transition: opacity 100ms ease-out, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Al abrir una carpeta, sus filas bajan desde la carpeta, una tras otra. */
+  .bq-entra {
+    animation: bq-entra 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 18ms);
+  }
+  @keyframes bq-entra {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  /* Al cerrarla, se recogen hacia arriba. */
+  .bq-sale {
+    animation: bq-sale 120ms ease-in both;
+  }
+  @keyframes bq-sale {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Inicio: la fila se ilumina, el ícono toma la tinta y el texto avanza un poco. */
+  .bq-inicio .bq-texto,
+  .bq-inicio .bq-icono {
+    transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), color 120ms ease-out;
+  }
+  .bq-inicio .bq-fila:hover .bq-icono {
+    color: var(--icon-color-hover);
+  }
+  .bq-inicio .bq-fila:hover .bq-texto {
+    transform: translateX(2px);
+  }
+  .bq-lugar {
+    transition: color 120ms ease-out;
+  }
+  .bq-inicio .bq-fila:hover .bq-lugar {
+    color: var(--text-muted);
+  }
+  .bq-inicio .bq-fila:active .bq-texto {
+    transform: translateX(1px);
+  }
+}
+
+/* Tablas de Bases: sin cuadrícula. Filas altas con una línea tenue, encabezado callado, títulos sin subrayado. */
+body.becuadro .workspace-leaf-content[data-type="bases"] {
+  --bases-table-row-height: 40px;
+  --bases-table-column-border-width: 0;
+  --bases-table-row-border-width: 1px;
+  --table-border-color: rgb(35 37 51 / 7%);
+  --bases-table-header-background: transparent;
+  --bases-table-header-background-hover: var(--background-modifier-hover);
+  --bases-table-header-icon-display: none;
+  --bases-table-group-background: transparent;
+  --bases-table-row-background-hover: rgb(35 37 51 / 4%);
+  --bases-table-cell-edge-padding: 40px;
+  --bases-header-padding-start: 40px;
+  --bases-header-padding-end: 40px;
+  --bases-toolbar-label-display: none;
+  --bases-group-heading-property-display: none;
+  --bases-group-heading-value-size: var(--font-ui-medium);
+  --bases-group-heading-value-weight: 700;
+  --bases-group-heading-value-color: var(--text-normal);
+}
+body.becuadro .bases-thead .bases-table-header-label {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+}
+body.becuadro .bases-group-heading {
+  align-items: flex-end;
+  padding-bottom: 6px;
+  letter-spacing: -0.01em;
+}
+body.becuadro .bases-td .internal-link {
+  color: var(--text-normal);
+  font-weight: 500;
+  text-decoration: none;
+}
+body.becuadro .bases-td .internal-link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--text-faint);
+  text-underline-offset: 0.24em;
+}
+body.becuadro .bases-tbody .bases-td:not(:first-child) {
+  color: var(--text-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.becuadro .bases-tbody .bases-tr {
+    transition: background-color 120ms ease-out;
+  }
+}
+body.becuadro .bases-tbody .bases-tr {
+  cursor: var(--cursor-link);
+}
+/* La tabla respira: margen a los lados, alineado con la barra. */
+body.becuadro .workspace-leaf-content[data-type="bases"] .bases-table-container {
   box-sizing: border-box;
-  width: 6px;
-  height: 6px;
-  margin-inline-start: 6px;
-  border-radius: 8px;
-  background: var(--text-normal);
-  vertical-align: middle;
+  padding-inline: 32px;
 }
-.becuadro-linear :is(
-  .nav-file-title,
-  .nav-folder.is-collapsed > .nav-folder-title,
-  .bases-td .internal-link,
-  .becuadro-vista .internal-link,
-  .bl-avance .internal-link,
-  .side-dock-ribbon-action
-)[data-bl-nuevo]:not([data-bl-nuevo="0"])::after {
-  content: attr(data-bl-nuevo);
-  width: auto;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  background: #d1242f;
-  color: #fff;
-  font: 600 11px/16px var(--font-interface);
-  text-align: center;
+body.becuadro .workspace-leaf-content[data-type="bases"] .bases-thead {
+  margin-inline-start: 32px;
 }
-.becuadro-linear .side-dock-ribbon-action[data-bl-nuevo] { position: relative; }
-.becuadro-linear .side-dock-ribbon-action[data-bl-nuevo]::after { position: absolute; inset: 0 0 auto auto; margin: 0; }
 
-/* ── Avance: zona de gráficos ────────────────────────────────────────────────
-   Barras delgadas, separación de 2px entre partes, texto siempre en tinta de texto.
-   El color va solo en las marcas: acento para lo listo, gris para el resto. */
-.bl-avance { padding: 24px 32px 48px; font-size: var(--font-ui-small); }
-.bl-avance > * { max-width: 960px; margin-inline: auto; }
-.bl-cabecera { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.bl-cabecera h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.015em; }
-.bl-avance h2 { margin: 0 0 12px; font-size: var(--font-ui-small); font-weight: 500; color: var(--text-muted); }
+/* Barra de Bases: fuera del nombre de la vista, los botones quedan como íconos. */
+body.becuadro .bases-toolbar {
+  gap: 2px;
+  color: var(--text-faint);
+}
+body.becuadro .bases-header {
+  padding-top: 16px;
+  padding-bottom: 8px;
+}
 
-.bl-cifras, .bl-rejilla { display: grid; gap: 12px; }
-.bl-cifras { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
-.bl-rejilla { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
-.bl-cifra, .bl-tarjeta {
-  padding: 14px 16px;
+/* Celdas de Bases: el foco es un borde fino, no un recuadro negro. Los selectores se ven como texto hasta pasar el cursor. */
+body.becuadro .workspace-leaf-content[data-type="bases"] {
+  --bases-table-cell-shadow-focus: 0 0 0 1px var(--background-modifier-border-focus);
+  --bases-table-cell-radius-focus: var(--radius-s);
+}
+body.becuadro :is(select.becuadro-editor, .becuadro-editor select) {
+  appearance: none;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding-inline: 6px;
+  color: inherit;
+  font: inherit;
+  cursor: var(--cursor);
+  border-radius: var(--radius-s);
+}
+body.becuadro :is(select.becuadro-editor, .becuadro-editor select):is(:focus, :active) {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+body.becuadro :is(select.becuadro-editor, .becuadro-editor select):hover {
+  background: var(--background-modifier-hover);
+}
+body.becuadro .bases-td.becuadro-control:focus-within {
+  box-shadow: none;
+  background: transparent;
+}
+/* Menús con el papel de becuadro. */
+body.becuadro .menu {
+  background: var(--papel);
   border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
+  box-shadow: 0 6px 24px rgb(35 37 51 / 10%);
 }
-.bl-cifra-nombre, .bl-cifra-nota, .bl-vacio { color: var(--text-muted); }
-.bl-cifra-valor { margin-block: 2px; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
-.bl-cifra-nota { font-size: var(--font-ui-smaller); }
-.bl-vacio { margin: 0; }
 
-.bl-fila {
-  display: grid;
-  grid-template-columns: minmax(0, 55%) minmax(0, 1fr) 3em;
+/* Checkbox: el color entra suave; al marcar, la casilla se aprieta y vuelve, y el ✓ se dibuja de izquierda a derecha. */
+@media (prefers-reduced-motion: no-preference) {
+  body.becuadro input[type="checkbox"] {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 100ms ease-out;
+  }
+  body.becuadro input[type="checkbox"]:active {
+    transform: scale(0.88);
+  }
+  body.becuadro input[type="checkbox"].bq-marca {
+    animation: bq-casilla 260ms cubic-bezier(0.2, 0.8, 0.3, 1.3);
+  }
+  body.becuadro input[type="checkbox"].bq-marca:checked::after {
+    animation: bq-ticket 200ms 60ms ease-out both;
+  }
+  @keyframes bq-casilla {
+    from {
+      transform: scale(0.82);
+    }
+  }
+  @keyframes bq-ticket {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+  }
+}
+
+/* Vista «Lista» de Bases, como la lista de proyectos de Linear. */
+body.becuadro {
+  --bq-tenue: #a3a3a8;
+  --bq-curso: #b08443;
+  --bq-hecho: #5b7fae;
+}
+.bq-lista {
+  padding: 0 40px 60px;
+  font-size: var(--font-ui-small);
+}
+.bq-lista-cabeza,
+.bq-lista-fila,
+.bq-lista-grupo {
+  display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 28px;
+  padding: 0 12px;
 }
-.bl-fila-nombre { display: flex; align-items: center; min-width: 0; }
-.bl-fila-nombre > :is(span, a) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bl-fila-nombre .internal-link { text-decoration: none; }
-.bl-fila-nombre .internal-link:hover { text-decoration: underline; }
-.bl-fila-cifra { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }
-.bl-pista {
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--text-faint) 35%, transparent);
-}
-.bl-hecho, .bl-llena { background: var(--interactive-accent); }
-.bl-hecho { height: 100%; border-radius: 4px; }
-.bl-llena { background: var(--text-muted); }
-.bl-fila:hover :is(.bl-pista, .bl-hecho), .bl-segmento:hover { filter: brightness(1.2); }
-
-.bl-segmentos { display: flex; gap: 2px; height: 8px; margin-block: 4px 14px; }
-.bl-segmento { min-width: 4px; border-radius: 4px; background: var(--bl-color); }
-.bl-segmento[data-bl="descartado"] { opacity: .45; }
-.bl-leyenda { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 20px; }
-.bl-leyenda > div { display: flex; align-items: center; min-height: 24px; }
-.bl-leyenda .bl-fila-cifra { margin-inline-start: auto; }
-
-/* ── Pestaña vacía: lista de acciones sobria en vez de píldoras ─────────────── */
-.becuadro-linear .empty-state-action-list { gap: 2px; min-width: 260px; }
-.becuadro-linear .empty-state-action {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-m);
-  color: var(--text-muted);
-}
-.becuadro-linear .empty-state-action:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
-.becuadro-linear .empty-state-action .text-button-icon { color: var(--text-faint); }
-.becuadro-linear .empty-state-hotkey {
-  margin-inline-start: auto;
-  padding: 0 5px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-s);
-  background: none;
+.bq-lista-cabeza {
+  height: 36px;
   color: var(--text-faint);
-  font: 11px/18px var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  border-bottom: 1px solid var(--background-modifier-border);
 }
-.becuadro-linear .bl-separador { height: 1px; margin: 6px 10px; background: var(--background-modifier-border); }
-
-/* ── Reuniones: transcripción como chat ──────────────────────────────────────
-   main.js marca el nombre (.bl-voz, con su número de color) y la raya que lo sigue.
-   En la línea que se está editando se ve el texto tal como está escrito. */
-.becuadro-linear [data-bl-voz="0"] { --bl-voz: var(--color-blue); }
-.becuadro-linear [data-bl-voz="1"] { --bl-voz: var(--color-pink); }
-.becuadro-linear [data-bl-voz="2"] { --bl-voz: var(--color-green); }
-.becuadro-linear [data-bl-voz="3"] { --bl-voz: var(--color-orange); }
-.becuadro-linear [data-bl-voz="4"] { --bl-voz: var(--color-purple); }
-.becuadro-linear [data-bl-voz="5"] { --bl-voz: var(--color-cyan); }
-.becuadro-linear [data-bl-voz="6"] { --bl-voz: var(--color-red); }
-.becuadro-linear :is(.markdown-rendered, .is-live-preview) :is(.bl-voz, .bl-voz *) {
-  color: color-mix(in srgb, var(--bl-voz) var(--bl-voz-tono, 78%), var(--text-normal));
+.bq-lista-grupo {
+  height: 36px;
+  margin-top: 12px;
+  border-radius: var(--radius-s);
+  background: rgb(35 37 51 / 4%);
   font-weight: 600;
 }
-.becuadro-linear :is(.markdown-rendered, .is-live-preview .cm-line:not(.cm-active)) .bl-voz::after {
-  content: ":";
-  margin-inline-end: .35em;
-  color: var(--text-normal);
+.bq-cuenta {
+  color: var(--text-faint);
   font-weight: 400;
 }
-.becuadro-linear .is-live-preview .cm-line:not(.cm-active) .bl-voz-raya { font-size: 0; }
-.becuadro-linear .is-live-preview .cm-line:has(.bl-voz):not(.cm-active) .cm-formatting-list { visibility: hidden; }
-.becuadro-linear :is(.is-live-preview .cm-line:has(.bl-voz) .cm-inline-code, .markdown-rendered li:has(.bl-voz) code) {
-  padding: 0;
-  background: none;
-  color: var(--text-faint);
-  font-size: 11px;
+.bq-lista-fila {
+  height: 44px;
+  border-bottom: 1px solid rgb(35 37 51 / 6%);
+  border-radius: var(--radius-s);
+  cursor: var(--cursor-link);
 }
-.becuadro-linear .markdown-rendered li:has(.bl-voz) { list-style: none; }
-.becuadro-linear .markdown-rendered li:has(.bl-voz) > .list-bullet { display: none; }
-
-/* ── Microanimaciones ────────────────────────────────────────────────────────
-   Cortas (120–220 ms), sin rebote, solo opacity y transform (más el color del hover).
-   Todo queda fuera si el sistema pide reducir el movimiento. */
+.bq-lista-fila:hover {
+  background: rgb(35 37 51 / 4%);
+}
+.bq-lista-nombre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bq-lista-titulo {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-normal);
+  font-weight: 500;
+}
+.bq-lista-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+.bq-col {
+  flex: none;
+  width: 96px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.bq-col-icono,
+.bq-col-persona {
+  width: 64px;
+}
+.bq-col-estado {
+  width: 128px;
+}
+.bq-col-avance {
+  width: 72px;
+}
+.bq-col.is-vacio,
+.bq-vacio {
+  color: var(--text-faint);
+}
+.bq-estado,
+.bq-anillo {
+  display: flex;
+  flex: none;
+}
+.bq-avatar {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(35 37 51 / 9%);
+  color: var(--text-normal);
+  font-size: 9px;
+  font-weight: 600;
+}
+.is-editable {
+  border-radius: var(--radius-s);
+  cursor: var(--cursor);
+}
+.bq-col.is-editable {
+  margin: 0 -6px;
+  padding: 4px 6px;
+}
+.is-editable:hover {
+  background: var(--background-modifier-hover);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .becuadro-linear { --bl-curva: cubic-bezier(.2, .8, .2, 1); }
-
-  /* Hover de filas y controles */
-  .becuadro-linear :is(
-    .bases-tbody .bases-tr,
-    .nav-file-title,
-    .nav-folder-title,
-    .becuadro-vista tbody tr,
-    .becuadro-editor select,
-    .bl-fila
-  ) { transition: background-color 120ms ease-out, color 120ms ease-out; }
-  .becuadro-linear .empty-state-action { transition: background-color 120ms ease-out, color 120ms ease-out, transform 80ms ease-out; }
-  .becuadro-linear .empty-state-action:active { transform: scale(.98); }
-
-  /* Cambio de estado o prioridad, y aparición del aviso de sin ver: el ícono entra de chico a su tamaño */
-  .becuadro-linear :is(
-    .bases-td[data-bl-cambio] > .bases-table-cell,
-    .metadata-property[data-bl-cambio] > :is(.becuadro-editor, .metadata-property-value)
-  )::before,
-  .becuadro-linear :is(.nav-file-title, .nav-folder-title)[data-bl-nuevo][data-bl-cambio]::after,
-  .becuadro-linear .side-dock-ribbon-action[data-bl-nuevo]::after { animation: bl-salto 220ms var(--bl-curva); }
-
-  /* Panel lateral: el contenido entra desde la derecha */
-  .becuadro-linear .workspace-leaf.bl-entra > .workspace-leaf-content { animation: bl-entra 180ms var(--bl-curva); }
-
-  /* Menús y listas flotantes */
-  .becuadro-linear :is(.menu, .suggestion-container, .prompt) {
-    transform-origin: top;
-    animation: bl-aparece 140ms var(--bl-curva);
+  .bq-lista-fila,
+  .is-editable {
+    transition: background-color 120ms ease-out;
   }
+}
 
-  /* Avance: tarjetas y barras al abrir la vista o cambiar de sprint */
-  .bl-estreno :is(.bl-cifra, .bl-tarjeta) {
-    animation: bl-sube 200ms var(--bl-curva) backwards;
-    animation-delay: calc((sibling-index() - 1) * 20ms);
-  }
-  .bl-estreno :is(.bl-hecho, .bl-llena, .bl-segmentos) {
-    transform-origin: left center;
-    animation: bl-crece 260ms var(--bl-curva) 80ms backwards;
-  }
+/* Propiedades de la nota: un panel callado, como el de Linear. Clave tenue a la izquierda, valor en tinta, sin íconos de tipo. */
+body.becuadro .metadata-container {
+  --metadata-label-width: 128px;
+  --metadata-property-radius: var(--radius-s);
+  --metadata-property-background-hover: rgb(35 37 51 / 4%);
+  --metadata-property-background-active: rgb(35 37 51 / 6%);
+  --metadata-divider-width: 0;
+  margin-block: 8px 28px;
+  padding: 10px 10px 6px;
+  border: 1px solid rgb(35 37 51 / 7%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 35%);
+}
+body.becuadro .metadata-properties-heading {
+  margin-bottom: 4px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+body.becuadro .metadata-property-icon {
+  display: none;
+}
+body.becuadro .metadata-property {
+  min-height: 32px;
+  align-items: center;
+}
+body.becuadro .metadata-property-key-input {
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+}
+body.becuadro .metadata-property-value,
+body.becuadro .metadata-property .becuadro-editor select,
+body.becuadro .metadata-property .metadata-input-longtext {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+}
+/* Sin valor: en gris, como un placeholder. */
+body.becuadro .metadata-property .becuadro-editor select:has(option[value=""]:checked),
+body.becuadro .metadata-property .metadata-input.is-empty {
+  color: var(--text-faint);
+}
+/* `tipo` lo fija la plantilla: no hace falta verlo. */
+body.becuadro .metadata-property[data-property-key="tipo"] {
+  display: none;
+}
+body.becuadro .metadata-add-button {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
 
-  /* Pestaña vacía: las acciones entran en fila */
-  .becuadro-linear .empty-state-action {
-    animation: bl-sube 200ms var(--bl-curva) backwards;
-    animation-delay: calc(min(sibling-index(), 8) * 12ms);
+/* Íconos de las claves y fichas de los valores con selector. */
+body.becuadro .metadata-property-key {
+  align-items: center;
+  gap: 8px;
+}
+.bq-clave-icono {
+  display: flex;
+  flex: none;
+  color: var(--text-faint);
+}
+.bq-clave-icono svg {
+  width: 14px;
+  height: 14px;
+}
+body.becuadro .bq-con-ficha {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+body.becuadro .bq-con-ficha > select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.bq-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border-radius: 7px;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+}
+.bq-ficha.is-vacio {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.bq-con-ficha:hover .bq-ficha {
+  background: rgb(35 37 51 / 6%);
+}
+.bq-ficha-icono {
+  display: flex;
+  flex: none;
+  color: var(--text-muted);
+}
+.bq-ficha-icono > svg {
+  width: 15px;
+  height: 15px;
+}
+.bq-talla {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgb(35 37 51 / 8%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+.bq-ficha .bq-avatar {
+  width: 18px;
+  height: 18px;
+  font-size: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-ficha {
+    transition: background-color 120ms ease-out;
   }
+}
 
-  @keyframes bl-salto { from { opacity: 0; transform: scale(.5); } }
-  @keyframes bl-entra { from { opacity: 0; transform: translateX(8px); } }
-  @keyframes bl-aparece { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
-  @keyframes bl-sube { from { opacity: 0; transform: translateY(6px); } }
-  @keyframes bl-crece { from { transform: scaleX(0); } }
+/* Bloques ```flujo-chat: quién habla a la izquierda; globos, pasos encadenados y fichas de datos a la derecha. */
+.bq-flujo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 20px;
+  padding: 18px 20px;
+  border: 1px solid rgb(35 37 51 / 8%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 35%);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+}
+.bq-flujo-paso {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.bq-flujo-rol {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.bq-flujo-icono {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(35 37 51 / 7%);
+  color: var(--text-normal);
+}
+.bq-flujo-icono svg {
+  width: 13px;
+  height: 13px;
+}
+.is-agente .bq-flujo-icono {
+  background: var(--tinta);
+  color: var(--papel);
+}
+.bq-flujo-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bq-flujo-linea,
+.bq-flujo-notas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+}
+.bq-burbuja {
+  max-width: 85%;
+  padding: 6px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: rgb(35 37 51 / 7%);
+  color: var(--text-normal);
+}
+.is-agente .bq-burbuja {
+  background: var(--tinta);
+  color: var(--papel);
+}
+.bq-dato {
+  padding: 3px 9px;
+  border: 1px solid rgb(35 37 51 / 12%);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+.bq-flujo-notas {
+  min-height: 0;
+  color: var(--text-faint);
+}
+.bq-nota {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(176 132 67 / 12%);
+  color: #7a5a2c;
+  font-size: var(--font-ui-smaller);
+}
+.bq-flujo-sig {
+  display: flex;
+  color: var(--text-faint);
+}
+.bq-flujo-sig svg {
+  width: 14px;
+  height: 14px;
+}
+.bq-flujo-paso.is-flecha {
+  min-height: 0;
+}
+.bq-flujo-abajo {
+  display: flex;
+  padding-left: 12px;
+  color: var(--text-faint);
+}
+.bq-flujo-abajo svg {
+  width: 16px;
+  height: 16px;
+}
+/* En modo edición, Obsidian envuelve el bloque en su propio recuadro: se lo quitamos para que no quede doble. */
+body.becuadro .cm-embed-block:has(.bq-flujo) {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+}
+
+/* Tablas de las notas: sin rejilla, encabezado tenue en versalita, filas separadas por una línea fina. */
+body.becuadro {
+  --table-border-width: 0;
+  --table-border-color: transparent;
+  --table-header-background: transparent;
+  --table-header-background-hover: transparent;
+  --table-header-weight: 600;
+  --table-header-color: var(--text-faint);
+  --table-header-size: var(--font-ui-smaller);
+  --table-row-background-hover: rgb(35 37 51 / 3%);
+  --table-cell-vertical-alignment: top;
+}
+body.becuadro .markdown-rendered table,
+body.becuadro .cm-table-widget table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid rgb(35 37 51 / 8%);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 35%);
+  font-size: var(--font-ui-medium);
+}
+body.becuadro .markdown-rendered th,
+body.becuadro .cm-table-widget th {
+  padding: 10px 16px 8px;
+  border-bottom: 1px solid rgb(35 37 51 / 8%);
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+body.becuadro .markdown-rendered td,
+body.becuadro .cm-table-widget td {
+  padding: 10px 16px;
+  line-height: 1.5;
+}
+body.becuadro .markdown-rendered tr + tr td,
+body.becuadro .cm-table-widget tr + tr td {
+  border-top: 1px solid rgb(35 37 51 / 6%);
+}
+/* La primera columna nombra la fila: va en tinta. */
+body.becuadro .markdown-rendered td:first-child,
+body.becuadro .cm-table-widget td:first-child {
+  color: var(--text-normal);
+  font-weight: 600;
+}
+body.becuadro .markdown-rendered td:not(:first-child),
+body.becuadro .cm-table-widget td:not(:first-child) {
+  color: var(--text-muted);
+}
+
+/* Variables de plantilla ([EMPRESA]): ficha en monoespaciado, tinta café, sin cambiar el texto. */
+.bq-variable {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgb(118 86 63 / 10%);
+  color: #76563f;
+  font-family: var(--font-monospace);
+  font-size: 0.82em;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+/* ```flujo: pasos encadenados, numerados y texto. */
+.bq-flujo-texto {
+  color: var(--text-normal);
+}
+.bq-flujo-numero {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--tinta);
+  color: var(--papel);
+  font-size: 11px;
+  font-weight: 700;
+}
+.is-antes .bq-flujo-cuerpo {
+  opacity: 0.55;
+}
+.is-antes .bq-dato {
+  border-style: dashed;
+}
+
+/* Lista: flecha para desplegar las tareas de un pitch, como los sub-issues de Linear. */
+.bq-desplegar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  border-radius: 4px;
+  color: var(--text-faint);
+  cursor: var(--cursor);
+}
+.bq-desplegar svg {
+  width: 14px;
+  height: 14px;
+}
+.bq-desplegar:hover {
+  background: rgb(35 37 51 / 8%);
+  color: var(--text-normal);
+}
+.bq-desplegar.is-abierto svg {
+  transform: rotate(90deg);
+}
+/* Cada tarea cuelga de una guía vertical que baja desde la flecha del pitch. */
+.bq-lista-tarea {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 12px 0 52px;
+  border-radius: var(--radius-s);
+  cursor: var(--cursor-link);
+}
+.bq-lista-tarea::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 21px;
+  border-left: 1px solid rgb(35 37 51 / 12%);
+}
+.bq-lista-tarea:hover {
+  background: rgb(35 37 51 / 4%);
+}
+.bq-lista-tarea .bq-lista-titulo {
+  flex: 1;
+  max-width: none;
+  font-weight: 400;
+}
+.bq-lista-tarea.is-cerrada .bq-lista-titulo {
+  color: var(--text-faint);
+}
+.bq-lista-tarea.is-vacia {
+  color: var(--text-faint);
+  cursor: default;
+}
+.bq-lista-tarea.is-vacia:hover {
+  background: none;
+}
+.bq-tarea-estado {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.bq-tarea-persona {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+}
+.bq-lista-tarea:last-of-type,
+.bq-lista-tarea:has(+ :not(.bq-lista-tarea)) {
+  margin-bottom: 6px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-desplegar svg {
+    transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bq-lista-tarea {
+    transition: background-color 120ms ease-out;
+  }
+}
+
+/* Historial: línea de tiempo de los Log, agrupada por día. Una guía vertical une los hechos; el ícono dice qué pasó. */
+.bq-historial {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 40px 60px;
+  font-size: var(--font-ui-small);
+}
+.bq-historial-vacio {
+  padding: 40px 0;
+  color: var(--text-faint);
+}
+.bq-historial-dia {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 18px 0 8px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-weight: 700;
+}
+.bq-historial-lista {
+  position: relative;
+}
+.bq-historial-lista::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 11px;
+  border-left: 1px solid rgb(35 37 51 / 12%);
+}
+.bq-hecho {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 6px 0 14px;
+}
+.bq-hecho-marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  margin-top: 1px;
+  border: 1px solid rgb(35 37 51 / 12%);
+  border-radius: 50%;
+  background: var(--papel);
+  color: var(--text-muted);
+}
+.bq-hecho-marca svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+.bq-hecho.is-nota .bq-hecho-marca::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--bq-tenue);
+}
+.bq-hecho.is-cierre .bq-hecho-marca {
+  border-color: transparent;
+  background: var(--bq-hecho);
+  color: var(--papel);
+}
+.bq-hecho.is-alta .bq-hecho-marca {
+  color: var(--text-normal);
+}
+.bq-hecho.is-acuerdo .bq-hecho-marca {
+  border-color: transparent;
+  background: rgb(176 132 67 / 16%);
+  color: #7a5a2c;
+}
+.bq-hecho.is-despliegue .bq-hecho-marca {
+  border-color: transparent;
+  background: var(--tinta);
+  color: var(--papel);
+}
+.bq-hecho-cuerpo {
+  flex: 1;
+  min-width: 0;
+}
+.bq-hecho-texto {
+  color: var(--text-normal);
+  line-height: 1.5;
+}
+.bq-hecho-texto p {
+  margin: 0;
+}
+.bq-hecho-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.bq-hecho-nota {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 60%;
+  padding: 2px 8px 2px 6px;
+  border-radius: 6px;
+  background: rgb(35 37 51 / 5%);
+  color: var(--text-muted);
+  cursor: var(--cursor-link);
+}
+.bq-hecho-nota > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bq-hecho-nota:hover {
+  background: rgb(35 37 51 / 9%);
+  color: var(--text-normal);
+}
+.bq-hecho-nota-icono {
+  display: flex;
+  flex: none;
+}
+.bq-hecho-nota-icono svg {
+  width: 12px;
+  height: 12px;
+}
+.bq-hecho-autor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bq-hecho-autor .bq-avatar {
+  width: 16px;
+  height: 16px;
+  font-size: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-hecho-nota {
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
+}
+.bq-historial-filtros {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 4px;
+}
+.bq-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgb(35 37 51 / 10%);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: var(--cursor);
+}
+.bq-filtro:hover {
+  background: rgb(35 37 51 / 5%);
+}
+.bq-filtro.is-activo {
+  border-color: transparent;
+  background: var(--tinta);
+  color: var(--papel);
+}
+.bq-filtro.is-activo .bq-cuenta {
+  color: rgb(245 244 240 / 60%);
+}
+.bq-hecho.is-descarte .bq-hecho-marca {
+  border-color: transparent;
+  background: var(--bq-tenue);
+  color: var(--papel);
+}
+.bq-hecho.is-etapa .bq-hecho-marca {
+  border-color: transparent;
+}
+.bq-hecho.is-cierre .bq-hecho-texto,
+.bq-hecho.is-etapa .bq-hecho-texto {
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-filtro {
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+  }
 }

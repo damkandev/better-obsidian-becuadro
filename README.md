@@ -1,36 +1,30 @@
 # better-obsidian-becuadro
 
-Plugin de Obsidian que le da a la bóveda un aspecto sobrio y denso, al estilo de Linear. Lo usamos en becuadro para llevar pitches y tareas en Obsidian.
-
-## Qué hace
-
-- Tablas compactas en las vistas de Bases, con íconos de estado y prioridad.
-- Panel lateral para abrir una nota sin perder la vista.
-- Avisos de notas sin ver.
-- Gráficos de avance.
-- Accesos de la bóveda en la pestaña vacía.
-- Transcripciones de reuniones mostradas como chat.
-
-Lee las personas desde `operacion/opciones.md` (propiedad `personas` del frontmatter).
+Plugin de Obsidian de becuadro. En reconstrucción desde la versión 2.0.0; la versión anterior (1.4.0) está en la historia de git.
 
 ## Instalación
 
-Requiere Node.js 24 o superior y Obsidian 1.10 o superior.
+Requiere Node.js 24 o superior.
 
 ```console
 npx github:damkandev/better-obsidian-becuadro
 ```
 
-El instalador busca las bóvedas que Obsidian conoce en tu computador, te deja elegir una (u otra ruta), copia el plugin en `.obsidian/plugins/becuadro-linear/` y lo activa. Después abre la bóveda en Obsidian o recarga los complementos.
+El instalador busca las bóvedas que Obsidian conoce en tu computador y te deja elegir una o escribir otra ruta. Después compila el plugin, lo copia en `.obsidian/plugins/becuadro-linear/` y lo activa. También revisa que la bóveda tenga `operacion/opciones.md` con las personas y que use git. Al final puede abrir la bóveda en Obsidian.
 
-Desde una copia del repositorio también sirve:
+Desde una copia del repositorio, `npm install` y `npm run setup` hacen lo mismo con el código local.
+
+## Desarrollo
+
+Requiere Node.js 24 o superior y Obsidian 1.10 o superior.
 
 ```console
 npm install
-npm run setup
+npm run dev     # recompila main.js al guardar
+npm run build   # revisa tipos y compila
 ```
 
-Para instalarlo a mano, copia `main.js`, `manifest.json` y `styles.css` en `.obsidian/plugins/becuadro-linear/` y activa «Estilo Linear de becuadro» en Configuración → Complementos de la comunidad.
+Para probarlo, enlaza el repo como `.obsidian/plugins/becuadro-linear/` de una bóveda y activa «Estilo Linear de becuadro» en Configuración → Complementos de la comunidad.
 
 ## Licencia
 
