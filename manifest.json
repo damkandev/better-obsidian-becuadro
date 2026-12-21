@@ -1,9 +1,9 @@
 {
   "id": "becuadro-linear",
-  "name": "Estilo Linear de becuadro",
-  "version": "2.0.0",
+  "name": "Becuadro Obsidian",
+  "version": "2.1.0",
   "minAppVersion": "1.10.0",
-  "description": "Plugin de becuadro para la bóveda. En reconstrucción.",
+  "description": "Pitches, tareas y un chat con Claude o Codex para la bóveda de becuadro.",
   "author": "becuadro",
   "isDesktopOnly": false
 }

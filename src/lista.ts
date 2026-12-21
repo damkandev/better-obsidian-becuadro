@@ -1,5 +1,7 @@
 import { App, BasesEntry, BasesPropertyId, BasesView, Keymap, Menu, QueryController, TFile, WorkspaceLeaf, debounce, parseLinktext, setIcon } from "obsidian";
 
+import { AVISO_GIT, pendientes } from "./git";
+
 export const LISTA = "becuadro-lista";
 
 // Cuánto avanzó cada estado: 0 sin empezar, 1 terminado, -1 backlog, -2 descartado.
@@ -129,6 +131,7 @@ export class Lista extends BasesView {
     this.registerEvent(this.app.metadataCache.on("changed", (_archivo, _datos, cache) => {
       if (cache.frontmatter?.tipo === "tarea" && desplegados.size) redibujar();
     }));
+    this.registerEvent((this.app.workspace as any).on(AVISO_GIT, redibujar)); // un pitch se subió o pasó a borrador
   }
 
   onDataUpdated() {
@@ -220,6 +223,7 @@ export class Lista extends BasesView {
     }
     if (fm.estado) this.editable(nombre.createSpan("bq-estado"), entrada.file, "estado", pitch).innerHTML = iconoEstado(texto(fm.estado));
     nombre.createSpan({ cls: "bq-lista-titulo", text: entrada.file.basename });
+    if (pitch && pendientes.get(entrada.file.path) === "nueva") nombre.createSpan({ cls: "bq-lista-borrador", text: "Borrador" });
     if (subtitulo) nombre.createSpan({ cls: "bq-lista-sub", text: texto(fm.problema) });
 
     for (const p of columnas) {

@@ -3,7 +3,10 @@ import { propiedadesLindas } from "./propiedades";
 import { flujo } from "./flujo";
 import { variables } from "./variables";
 import { HISTORIAL, Historial } from "./historial";
-import { App, ItemView, TAbstractFile, Keymap, Menu, Plugin, TFile, TFolder, Vault, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import { CHAT, Chat, NOMBRES, pathDelShell, PITCH, PaginaPitch, formularioOpciones, formularioPreguntas } from "./chat";
+import { borradores } from "./git";
+import { ACCESOS, leerIntegraciones, type Acceso, type Integracion, type Proveedor } from "./agentes";
+import { App, Editor, ItemView, Platform, PluginSettingTab, Setting, TAbstractFile, Keymap, Menu, Plugin, TFile, TFolder, Vault, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 
 const NAV = "becuadro-nav";
 const INICIO = "becuadro-inicio";
@@ -14,6 +17,7 @@ const CARPETAS: Record<string, string> = {
   fuentes: "library",
   pitches: "target",
   plantillas: "layout-template",
+  preguntas: "message-circle-question",
   reuniones: "calendar",
   tareas: "list-checks",
   vistas: "layout-grid",
@@ -21,12 +25,18 @@ const CARPETAS: Record<string, string> = {
 
 export default class Becuadro extends Plugin {
   abiertas = new Set<string>();
+  chat: Proveedor = "claude";
+  acceso: Acceso = "todo";
 
   async onload() {
     await this.vestir();
-    this.abiertas = new Set((await this.loadData())?.abiertas ?? []);
+    const datos = await this.loadData();
+    this.abiertas = new Set(datos?.abiertas ?? []);
+    this.chat = datos?.chat ?? "claude";
+    this.acceso = datos?.acceso ?? "todo";
+    if (Platform.isDesktopApp) this.addSettingTab(new Ajustes(this.app, this));
     this.registerView(NAV, leaf => new Nav(leaf, this));
-    this.registerView(INICIO, leaf => new Inicio(leaf));
+    this.registerView(INICIO, leaf => new Inicio(leaf, this));
     // En las tablas de Bases, toda la fila abre su nota en el panel derecho, salvo los controles que editan una celda.
     this.registerDomEvent(document, "click", evt => {
       const objetivo = evt.target as HTMLElement;
@@ -78,10 +88,44 @@ export default class Becuadro extends Plugin {
       factory: (controller, contenedor) => new Historial(controller, contenedor),
     });
     propiedadesLindas(this);
+    borradores(this, RAIZ);
     variables(this);
     this.registerMarkdownCodeBlockProcessor("flujo-chat", (fuente, el) => flujo(fuente, el, true));
     this.registerMarkdownCodeBlockProcessor("flujo", (fuente, el) => flujo(fuente, el, false));
     this.addCommand({ id: "inicio", name: "Abrir inicio", callback: () => abrirInicio(this.app) });
+    // El chat corre las CLIs de Claude Code o Codex en el computador: solo en escritorio.
+    if (Platform.isDesktopApp) {
+      this.registerView(CHAT, leaf => new Chat(leaf, this));
+      this.registerView(PITCH, leaf => new PaginaPitch(leaf, this));
+      this.addRibbonIcon("message-square", "Abrir chat", () => this.abrirChat());
+      this.addCommand({ id: "chat", name: "Abrir chat", callback: () => this.abrirChat() });
+      // Las respuestas vuelven a la conversación donde está el formulario: el panel o la página.
+      this.registerMarkdownCodeBlockProcessor("preguntas", (fuente, el) => formularioPreguntas(fuente, el, texto => {
+        const vista = this.conversaciones().find(v => v.contentEl.contains(el));
+        return !!vista?.responder(texto);
+      }));
+      this.registerMarkdownCodeBlockProcessor("opciones", (fuente, el) => formularioOpciones(this.app, fuente, el, texto => {
+        const vista = this.conversaciones().find(v => v.contentEl.contains(el));
+        return !!vista?.responder(texto);
+      }));
+      // Seleccionar texto en una nota y mandarlo al chat para comentarlo.
+      this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor, info) => {
+        const archivo = info.file;
+        if (!editor.somethingSelected() || !archivo) return;
+        menu.addItem(item => item.setTitle(`Comentar con ${NOMBRES[this.chat]}`).setIcon("message-square-quote").setSection("selection")
+          .onClick(() => this.comentar(editor, archivo)));
+      }));
+      this.addCommand({
+        id: "comentar",
+        name: "Comentar la selección en el chat",
+        editorCheckCallback: (revisando, editor, info) => {
+          const archivo = info.file;
+          if (!editor.somethingSelected() || !archivo) return false;
+          if (!revisando) this.comentar(editor, archivo);
+          return true;
+        },
+      });
+    }
 
     // Toda pestaña vacía pasa a ser el Inicio: al abrir la bóveda, al cerrar la última pestaña y con Cmd+T.
     const vaciasAInicio = () => this.app.workspace.iterateRootLeaves(leaf => {
@@ -123,7 +167,33 @@ export default class Becuadro extends Plugin {
   }
 
   guardar() {
-    return this.saveData({ abiertas: [...this.abiertas] });
+    return this.saveData({ abiertas: [...this.abiertas], chat: this.chat, acceso: this.acceso });
+  }
+
+  // El chat vive en el panel derecho; si ya está abierto, solo se muestra.
+  async abrirChat() {
+    let leaf = this.app.workspace.getLeavesOfType(CHAT)[0];
+    if (!leaf) {
+      leaf = this.app.workspace.getRightLeaf(false)!;
+      await leaf.setViewState({ type: CHAT, active: true });
+    }
+    await this.app.workspace.revealLeaf(leaf);
+    const vista = leaf.view as Chat;
+    vista.contentEl.querySelector("textarea")?.focus();
+    return vista;
+  }
+
+  conversaciones() {
+    return [...this.app.workspace.getLeavesOfType(PITCH), ...this.app.workspace.getLeavesOfType(CHAT)]
+      .map(l => l.view).filter((v): v is Chat => v instanceof Chat);
+  }
+
+  // El comentario va a la conversación que está armando esa nota; si no hay, al chat del panel.
+  async comentar(editor: Editor, archivo: TFile) {
+    const cita = { ruta: archivo.path, desde: editor.getCursor("from").line + 1, hasta: editor.getCursor("to").line + 1, texto: editor.getSelection() };
+    const duena = this.conversaciones().find(v => v.nota?.path === archivo.path);
+    if (duena) await this.app.workspace.revealLeaf(duena.leaf);
+    (duena ?? await this.abrirChat()).citar(cita);
   }
 }
 
@@ -243,8 +313,95 @@ class Nav extends ItemView {
   }
 }
 
+// Lo que el botón «Crear pitch» le pide al chat. La nota queda en shaping y se termina comentándola.
+// Ajustes del plugin: con qué suscripción conversa el chat y qué puede hacer.
+class Ajustes extends PluginSettingTab {
+  constructor(app: App, private plugin: Becuadro) {
+    super(app, plugin);
+  }
+
+  display() {
+    const el = this.containerEl;
+    el.empty();
+    new Setting(el).setName("Chat con").setDesc("La suscripción que usa el chat. Hay que haber iniciado sesión en la terminal.")
+      .addDropdown(d => d.addOptions(NOMBRES).setValue(this.plugin.chat).onChange(v => {
+        this.plugin.chat = v as Proveedor;
+        this.plugin.guardar();
+        this.integraciones(caja);
+      }));
+    new Setting(el).setName("Accesos del chat")
+      .setDesc("Qué puede hacer el chat sin preguntarte. Con «Todo» corre comandos, usa internet y tus herramientas, como Aside, y puede hacer commit y push. Vale desde el próximo mensaje.")
+      .addDropdown(d => d.addOptions(ACCESOS).setValue(this.plugin.acceso).onChange(v => {
+        this.plugin.acceso = v as Acceso;
+        this.plugin.guardar();
+      }));
+    new Setting(el).setName("Integraciones").setHeading();
+    const caja = el.createDiv("bq-integraciones");
+    this.integraciones(caja);
+  }
+
+  // Las integraciones que ve la CLI elegida, agrupadas por estado. Revisarlas toma unos segundos.
+  async integraciones(caja: HTMLElement) {
+    const proveedor = this.plugin.chat;
+    caja.empty();
+    new Setting(caja).setDesc(proveedor === "claude"
+      ? "Las mismas de tu Claude Code. Las que faltan se conectan en claude.ai, en Ajustes → Conectores, y el chat las toma en la próxima conversación."
+      : "Las mismas de tu Codex. Se agregan con «codex mcp add» en la terminal.")
+      .addButton(b => b.setButtonText("Revisar de nuevo").onClick(() => this.integraciones(caja)))
+      .addButton(b => proveedor === "claude" ? b.setButtonText("Abrir conectores").setCta().onClick(() => window.open("https://claude.ai/settings/connectors")) : b.buttonEl.remove());
+    const grupos = caja.createDiv({ cls: "bq-integraciones-grupos", text: "Revisando…" });
+    const { execFile } = (window as any).require("child_process");
+    const base = (this.app.vault.adapter as any).getBasePath();
+    const env = { ...(window as any).process.env, PATH: await pathDelShell() };
+    const correr = (cmd: string, args: string[]) => new Promise<string>(ok =>
+      execFile(cmd, args, { cwd: base, env, timeout: 60000 }, (_e: unknown, salida = "") => ok(salida)));
+    const [salida, aside] = await Promise.all([
+      correr(proveedor, proveedor === "claude" ? ["mcp", "list"] : ["mcp", "list", "--json"]),
+      correr("aside", ["--version"]),
+    ]);
+    if (this.plugin.chat !== proveedor || !grupos.isConnected) return; // cambió de CLI o se cerró mientras revisaba
+    const todas: Integracion[] = leerIntegraciones(proveedor, salida);
+    // Aside no es MCP: es un comando que el chat corre por la terminal.
+    if (aside.trim()) todas.push({ nombre: "Aside", estado: "lista" });
+    grupos.empty();
+    if (!todas.length) return grupos.setText(`No pude leer las integraciones. Revisa que «${proveedor}» esté instalado.`);
+    const nombres = { lista: "Conectadas", local: "En tu computador", "falta-sesion": "Falta iniciar sesión", error: "Con error" };
+    for (const [estado, titulo] of Object.entries(nombres)) {
+      const estas = todas.filter(i => i.estado === estado).sort((a, b) => a.nombre.localeCompare(b.nombre));
+      if (!estas.length) continue;
+      const grupo = grupos.createDiv({ cls: `bq-integraciones-grupo is-${estado}` });
+      grupo.createDiv({ cls: "bq-integraciones-titulo", text: `${titulo} · ${estas.length}` });
+      const chips = grupo.createDiv("bq-integraciones-chips");
+      for (const i of estas) chips.createSpan({ cls: "bq-integracion", text: i.nombre });
+    }
+  }
+}
+
+const CREAR_PITCH = `Vamos a armar un pitch nuevo para esta bóveda, conversando conmigo. Va en dos pasos: primero me propones opciones y yo elijo; recién ahí escribes.
+
+1. Lee ${RAIZ}/README.md y ${RAIZ}/plantillas/Pitch.md para saber cómo se escribe un pitch aquí. Lee los pitches de ${RAIZ}/pitches/: sirven de ejemplo y no hay que repetir lo que ya cubren.
+2. Lee las reuniones de ${RAIZ}/reuniones/, de la más reciente a la más antigua. Las transcripciones son la fuente principal.
+3. Propón al menos 3 pitches para problemas que ningún pitch cubre. No elijas ni crees nada todavía. Responde con una línea de introducción y un bloque de código con el lenguaje «opciones»: un arreglo JSON, una opción por problema, ordenadas de más a menos evidencia:
+\`\`\`opciones
+[{"titulo": "Nombre como los pitches existentes", "problema": "Una línea: a quién afecta y qué pasa hoy", "evidencia": "Una o dos líneas: qué se dijo y quién lo pidió", "fuentes": ["${RAIZ}/reuniones/AAAA-MM-DD/archivo.md"]}]
+\`\`\`
+En «fuentes» van las rutas exactas de las reuniones que sostienen la opción. El bloque se me muestra como fichas para elegir.
+4. Cuando elija, crea la nota en ${RAIZ}/pitches/ a partir de la plantilla, con estado shaping. Llena solo lo que las reuniones sostienen y enlaza la reunión de donde sale cada dato. Donde falte información, deja la pregunta en la sección en vez de inventar. Agrega la primera línea del Log. No hagas commit: la nota queda como borrador hasta que yo la suba con el botón «Subir».
+5. Después responde corto y termina con 2 a 4 preguntas para completar el pitch, en un bloque de código con el lenguaje «preguntas»: una pregunta por línea, sin numerar. Si hay respuestas probables, agrégalas en la misma línea separadas por « | », por ejemplo:
+\`\`\`preguntas
+¿Quién fija la hora de la entrevista? | El cliente | Nosotros | El candidato elige entre horarios
+¿Cuántas entrevistas agendan a la semana?
+\`\`\`
+El bloque se me muestra como formulario.
+
+Después te voy a responder o comentar fragmentos de la nota. Con cada respuesta, edita la nota y pregunta lo que siga faltando, en el mismo formato, hasta que el pitch quede completo. No cambies otras notas.`;
+
 class Inicio extends ItemView {
   navigation = true; // abrir una nota desde aquí la abre en esta misma pestaña
+
+  constructor(leaf: WorkspaceLeaf, private plugin: Becuadro) {
+    super(leaf);
+  }
 
   getViewType() { return INICIO; }
   getDisplayText() { return "Inicio"; }
@@ -261,6 +418,19 @@ class Inicio extends ItemView {
     el.addClass("bq-inicio");
     const cuerpo = el.createDiv("bq-inicio-cuerpo");
     cuerpo.createEl("h1", { text: "Inicio" });
+
+    if (Platform.isDesktopApp) {
+      const acciones = cuerpo.createDiv("bq-acciones");
+      const pitch = acciones.createEl("button", { cls: "bq-accion" });
+      setIcon(pitch.createSpan(), "target");
+      pitch.createSpan({ text: "Crear pitch" });
+      // La página de Crear pitch toma esta misma pestaña.
+      pitch.addEventListener("click", async () => {
+        const leaf = this.leaf;
+        await leaf.setViewState({ type: PITCH, active: true });
+        if (leaf.view instanceof PaginaPitch) leaf.view.encargar("Crear pitch", CREAR_PITCH);
+      });
+    }
 
     const vistas: TFile[] = [];
     const carpeta = this.app.vault.getFolderByPath(`${RAIZ}/vistas`);

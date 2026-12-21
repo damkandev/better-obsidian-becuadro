@@ -1067,3 +1067,607 @@ body.becuadro .cm-table-widget td:not(:first-child) {
     transition: background-color 120ms ease-out, color 120ms ease-out;
   }
 }
+
+/* Chat con Claude Code o Codex, en el panel derecho. */
+.bq-chat.view-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.bq-chat-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.bq-chat .bq-chat-quien {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 600;
+}
+.bq-chat .bq-chat-quien:hover {
+  background: var(--background-modifier-hover);
+}
+.bq-chat .bq-chat-quien svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-faint);
+}
+.bq-chat-lista {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px 20px;
+  font-size: var(--font-ui-small);
+  user-select: text;
+}
+.bq-chat-vacio {
+  color: var(--text-faint);
+}
+.bq-chat-yo {
+  margin: 16px 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-hover);
+  white-space: pre-wrap;
+}
+.bq-chat-yo:first-child {
+  margin-top: 0;
+}
+.bq-chat-respuesta > :first-child {
+  margin-top: 0;
+}
+.bq-chat-respuesta > :last-child {
+  margin-bottom: 6px;
+}
+.bq-chat-herramienta {
+  overflow: hidden;
+  margin: 2px 0;
+  color: var(--text-faint);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bq-chat-herramienta[data-nota] {
+  cursor: pointer;
+}
+.bq-chat-herramienta[data-nota]:hover {
+  color: var(--text-normal);
+  text-decoration: underline;
+}
+.bq-chat-error {
+  margin: 6px 0;
+  color: var(--text-error);
+  white-space: pre-wrap;
+}
+.bq-chat.is-ocupado .bq-chat-lista::after {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+  animation: bq-chat-pulso 1s ease-in-out infinite;
+}
+@keyframes bq-chat-pulso {
+  50% { opacity: 0.25; }
+}
+.bq-chat-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* abajo deja libre la barra de estado, que tapa el borde inferior del panel derecho */
+  margin: 0 10px 40px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+}
+.bq-chat-entrada {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.bq-chat-citas:empty {
+  display: none;
+}
+.bq-chat-citas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-right: 4px;
+}
+.bq-chat-cita {
+  padding: 2px 0 2px 8px;
+  border-left: 2px solid var(--background-modifier-border-focus);
+  font-size: var(--font-ui-smaller);
+}
+.bq-chat-yo .bq-chat-cita {
+  margin-bottom: 6px;
+}
+.bq-chat-cita-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+}
+.bq-chat-cita-nota {
+  color: var(--text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bq-chat-cita-nota:hover {
+  color: var(--text-normal);
+}
+.bq-chat-cita .clickable-icon {
+  padding: 2px;
+}
+.bq-chat-cita-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.bq-chat-pie:focus-within {
+  border-color: var(--background-modifier-border-focus);
+}
+.bq-chat .bq-chat-pie textarea {
+  flex: 1;
+  max-height: 200px;
+  padding: 3px 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  font-size: var(--font-ui-small);
+  resize: none;
+  field-sizing: content;
+}
+.bq-chat .bq-chat-pie textarea:focus {
+  box-shadow: none;
+}
+.bq-chat .bq-chat-boton {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  background: var(--interactive-accent);
+  box-shadow: none;
+  color: var(--text-on-accent);
+}
+.bq-chat .bq-chat-boton svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Acciones del Inicio: botones sobrios, con borde y sin relleno. */
+.bq-acciones {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.bq-inicio .bq-accion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+}
+.bq-inicio .bq-accion:hover {
+  background: var(--background-modifier-hover);
+}
+.bq-inicio .bq-accion svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted);
+}
+
+/* Pitch sin subir: una barra bajo la cabecera de la nota y una marca en la Lista. */
+.bq-borrador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-primary-alt);
+  font-size: var(--font-ui-small);
+}
+.bq-borrador-marca,
+.bq-lista-borrador {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px dashed var(--background-modifier-border-focus);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+.bq-borrador-texto {
+  overflow: hidden;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bq-borrador .bq-borrador-subir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0 10px 0 8px;
+  border-radius: var(--radius-s);
+  background: var(--interactive-accent);
+  box-shadow: none;
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-small);
+  font-weight: 500;
+}
+.bq-borrador .bq-borrador-subir svg {
+  width: 14px;
+  height: 14px;
+}
+.bq-borrador .bq-borrador-subir:disabled {
+  opacity: 0.5;
+}
+.bq-lista-borrador {
+  margin-left: 8px;
+}
+
+/* Formulario de preguntas del chat. */
+.bq-preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+}
+.bq-pregunta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bq-pregunta-texto {
+  font-weight: 600;
+}
+.bq-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.bq-opciones:empty {
+  display: none;
+}
+.bq-preguntas .bq-opcion {
+  height: auto;
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  text-align: left;
+  white-space: normal;
+}
+.bq-preguntas .bq-opcion:hover {
+  background: var(--background-modifier-hover);
+}
+.bq-preguntas .bq-opcion.is-elegida {
+  border-color: var(--interactive-accent);
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+.bq-preguntas input[type="text"] {
+  width: 100%;
+  font-size: var(--font-ui-small);
+}
+.bq-preguntas .bq-preguntas-enviar {
+  align-self: flex-end;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-s);
+  background: var(--interactive-accent);
+  box-shadow: none;
+  color: var(--text-on-accent);
+  font-size: var(--font-ui-small);
+}
+.bq-preguntas.is-respondido {
+  opacity: 0.6;
+}
+
+/* Crear pitch como página: una columna centrada en la pestaña principal. */
+.bq-chat.bq-pagina {
+  --ancho: 680px;
+  --margen: max(32px, calc((100% - var(--ancho)) / 2));
+}
+.bq-chat.bq-pagina .bq-chat-lista {
+  padding: 56px var(--margen) 32px;
+  font-size: var(--font-text-size);
+}
+.bq-chat.bq-pagina h1 {
+  margin: 0 0 24px;
+  font-size: 40px;
+  letter-spacing: -0.03em;
+}
+.bq-chat.bq-pagina .bq-chat-pie {
+  margin: 0 var(--margen) 40px;
+}
+.bq-chat.bq-pagina.is-ocupado .bq-chat-lista::after {
+  display: none;
+}
+.bq-pagina-nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+  font-weight: 600;
+  cursor: pointer;
+}
+.bq-pagina-nota:hover {
+  background: var(--background-modifier-hover);
+}
+.bq-pagina-nota svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+.bq-pagina-nota .bq-lista-borrador {
+  margin-left: auto;
+}
+
+/* Opciones de pitch: fichas con sus fuentes como archivos adjuntos. */
+.bq-propuestas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+.bq-propuesta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+}
+.bq-propuesta-titulo {
+  font-weight: 700;
+}
+.bq-propuesta-problema {
+  color: var(--text-normal);
+}
+.bq-propuesta-evidencia {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.bq-adjuntos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bq-adjuntos:empty {
+  display: none;
+}
+.bq-adjunto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px 4px 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-primary-alt);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.bq-adjunto span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bq-adjunto[data-nota] {
+  cursor: pointer;
+}
+.bq-adjunto[data-nota]:hover {
+  border-color: var(--background-modifier-border-hover);
+  color: var(--text-normal);
+}
+.bq-adjunto-icono {
+  display: flex;
+}
+.bq-adjunto-icono svg {
+  width: 14px;
+  height: 14px;
+}
+.bq-propuestas .bq-propuesta-elegir {
+  align-self: flex-start;
+  height: 28px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+}
+.bq-propuestas .bq-propuesta-elegir:hover:not(:disabled) {
+  border-color: var(--interactive-accent);
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+.bq-propuestas.is-elegido .bq-propuesta:not(.is-elegida) {
+  opacity: 0.45;
+}
+.bq-propuesta.is-elegida {
+  border-color: var(--interactive-accent);
+}
+.bq-opciones-cargando {
+  color: var(--text-faint);
+  font-size: var(--font-ui-small);
+}
+
+/* La actividad de la página: pasos que entran, archivos que aparecen y un brillo en el paso en curso. */
+.bq-pasos {
+  margin: 12px 0;
+  font-size: var(--font-ui-small);
+}
+.bq-pasos > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.bq-pasos > summary::-webkit-details-marker {
+  display: none;
+}
+.bq-pasos > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 160ms ease-out;
+}
+.bq-pasos[open] > summary::after {
+  transform: rotate(45deg);
+}
+.bq-pasos[open] > summary {
+  margin-bottom: 8px;
+}
+.bq-paso {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0 5px 2px;
+  border-left: 1px solid var(--background-modifier-border);
+  margin-left: 7px;
+  padding-left: 14px;
+  position: relative;
+  animation: bq-entra 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bq-paso-icono {
+  position: absolute;
+  left: -9px;
+  top: 4px;
+  display: flex;
+  padding: 2px;
+  background: var(--background-primary);
+  color: var(--text-faint);
+}
+.bq-paso-icono svg {
+  width: 14px;
+  height: 14px;
+}
+.bq-paso.is-activo .bq-paso-icono {
+  color: var(--text-normal);
+  animation: bq-chat-pulso 1.2s ease-in-out infinite;
+}
+.bq-paso-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bq-paso-texto {
+  color: var(--text-muted);
+}
+/* El paso en curso y el resumen mientras trabaja: un brillo que recorre el texto. */
+.bq-paso.is-activo .bq-paso-texto,
+.bq-pasos.is-activo > summary {
+  background: linear-gradient(90deg, var(--text-faint) 0%, var(--text-normal) 45%, var(--text-faint) 90%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: bq-brillo 1.8s linear infinite;
+}
+.bq-pasos.is-activo > summary::after {
+  border-color: var(--text-faint);
+}
+.bq-paso .bq-adjuntos {
+  margin-top: 0;
+}
+.bq-paso .bq-adjunto {
+  animation: bq-aparece 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes bq-entra {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes bq-aparece {
+  from { opacity: 0; transform: translateY(3px) scale(0.96); }
+}
+@keyframes bq-brillo {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bq-paso,
+  .bq-paso .bq-adjunto,
+  .bq-paso.is-activo .bq-paso-icono,
+  .bq-paso.is-activo .bq-paso-texto,
+  .bq-pasos.is-activo > summary {
+    animation: none;
+  }
+}
+
+/* Ajustes: integraciones del chat agrupadas por estado. */
+.bq-integraciones-grupos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 16px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.bq-integraciones-titulo {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+.bq-integraciones-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bq-integracion {
+  padding: 3px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+}
+.bq-integraciones-grupo.is-falta-sesion .bq-integracion,
+.bq-integraciones-grupo.is-error .bq-integracion {
+  border-style: dashed;
+  color: var(--text-muted);
+}

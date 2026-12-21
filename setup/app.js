@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Instalador de better-obsidian-becuadro, hecho con TUI SDK (https://tui-sdk.dev).
+// Instalador de Becuadro Obsidian, hecho con TUI SDK (https://tui-sdk.dev).
 // Pregunta en la misma terminal, compila el plugin, lo copia en una bóveda y lo activa.
 // Uso exclusivo del equipo de becuadro: ver LICENSE.
 import { execFile } from "node:child_process"
@@ -115,7 +115,7 @@ const expandir = (ruta) => resolve(ruta.trim().replace(/^~(?=[/\\]|$)/, homedir(
 const cancelar = () => process.exit(130)
 
 async function main() {
-  console.log(`\n${pintar("1", "♮ becuadro")} ${gris(`plugin de Obsidian ${VERSION}`)}\n`)
+  console.log(`\n${pintar("1", "♮ Becuadro Obsidian")} ${gris(VERSION)}\n`)
 
   const conocidas = bovedas()
   let boveda = conocidas.length

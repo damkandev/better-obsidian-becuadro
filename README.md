@@ -1,4 +1,4 @@
-# better-obsidian-becuadro
+# Becuadro Obsidian
 
 Plugin de Obsidian con el que becuadro lleva pitches y tareas, con el orden y la densidad de Linear.
 
@@ -24,13 +24,17 @@ La misma bóveda, sin el plugin y con él. Los datos son de una bóveda de demos
 - **Historial.** Una línea de tiempo con lo que pasó en los pitches y sus tareas. Sale de las líneas del `## Log` y de los cambios de estado en git.
 - **Notas de pitch más legibles.** Las propiedades llevan ícono y los bloques `flujo` y `flujo-chat` se dibujan como pasos y fichas.
 - **Navegación e Inicio.** La barra lateral muestra solo la carpeta `operacion/`, y las pestañas vacías abren un Inicio con las vistas y las notas recientes.
+- **Chat con Claude o Codex.** Un panel a la derecha (comando «Abrir chat» o el ícono de la barra) para conversar con Claude Code o Codex sobre la bóveda. Usa la suscripción con la que iniciaste sesión en esas CLIs, así que deben estar instaladas y con sesión iniciada. Qué pueden hacer depende de sus accesos (abajo), y la nota abierta va como contexto. Para comentar un fragmento, selecciónalo y elige «Comentar con Claude» en el clic derecho (o el comando «Comentar la selección en el chat»): queda citado con su nota y sus líneas sobre el campo de texto. Solo en escritorio.
+- **Accesos del chat.** En los ajustes del plugin se elige con qué suscripción conversa el chat (Claude o Codex) y qué puede hacer sin preguntar: solo leer y editar notas, todo menos commit y push, o todo. Con «todo» el chat corre comandos, usa internet y tus herramientas, y puede hacer commit y push sin preguntarte. Abajo muestra las integraciones que ve el chat (Google Sheets, Aside, Linear…), agrupadas en conectadas, en tu computador y falta iniciar sesión, con un botón a los conectores de claude.ai.
+- **Crear pitch.** Un botón en el Inicio abre, en la misma pestaña, una página donde Claude lee las reuniones y propone al menos tres pitches para problemas que ningún pitch cubre, cada uno con su evidencia y sus fuentes como adjuntos. Mientras trabaja, la página muestra cada paso: qué carpetas lista, qué reuniones lee y qué busca. Eliges una opción y escribe el borrador en `operacion/pitches/`. El borrador se abre al lado para comentarlo, y los comentarios vuelven a esa página. Las preguntas pendientes llegan como formulario: cada una con respuestas sugeridas para elegir con un clic y un campo libre, y «Responder» las manda juntas. También puedes comentar fragmentos de la nota; con cada respuesta el chat la va editando y pregunta lo que siga faltando.
+- **Borradores y «Subir».** Un pitch que git aún no conoce aparece como «Borrador» en la Lista y con una barra en la nota. «Subir» hace commit solo de esa nota y push; lo demás que tengas sin commit no se toca. Si la nota ya estaba subida y tiene cambios, la barra dice «Cambios sin subir». Mientras son borradores, el plugin los anota en `.git/info/exclude`, así un `git add -A` no los sube por error; ese archivo es local y no se sube al repo.
 - **El papel de becuadro.** Tema claro, tipografía Commissioner y variables de plantilla como `[EMPRESA]` resaltadas.
 
 ![Historial de los pitches por día: cambios de etapa, tareas cerradas y acuerdos](docs/despues-historial.jpg)
 
 ## Instalación
 
-Requiere Node.js 24 o superior y Obsidian 1.10 o superior.
+Requiere Node.js 24 o superior y Obsidian 1.10 o superior. Para el chat y «Crear pitch» hace falta además [Claude Code](https://claude.com/claude-code) o [Codex](https://github.com/openai/codex) instalado, con la sesión de tu suscripción iniciada en la terminal.
 
 ```console
 npx github:damkandev/better-obsidian-becuadro
@@ -39,11 +43,11 @@ npx github:damkandev/better-obsidian-becuadro
 El instalador pregunta en la misma terminal:
 
 ```
-♮ becuadro plugin de Obsidian 2.0.0
+♮ Becuadro Obsidian 2.1.0
 
 ✔ ¿En qué bóveda lo instalo? ~/Documentos/operacion
 ✔ Compilar el plugin · ya venía compilado
-✔ Copiar el plugin · de 1.4.0 a 2.0.0
+✔ Copiar el plugin · de 2.0.0 a 2.1.0
 ✔ Activar el plugin · ya estaba activado
 ✔ Buscar las personas del equipo · 4 en operacion/opciones.md
 ✔ Revisar git · el historial usa los commits
@@ -64,10 +68,10 @@ Desde una copia del repositorio, `npm install` y `npm run setup` hacen lo mismo 
 npm install
 npm run dev     # recompila main.js al guardar
 npm run build   # revisa tipos y compila
-npm test        # prueba el instalador en bóvedas temporales
+npm test        # prueba el instalador en bóvedas temporales y cómo se leen las CLIs del chat
 ```
 
-Para probarlo, enlaza el repo como `.obsidian/plugins/becuadro-linear/` de una bóveda y activa «Estilo Linear de becuadro» en Configuración → Complementos de la comunidad.
+Para probarlo, enlaza el repo como `.obsidian/plugins/becuadro-linear/` de una bóveda y activa «Becuadro Obsidian» en Configuración → Complementos de la comunidad.
 
 ## Licencia
 

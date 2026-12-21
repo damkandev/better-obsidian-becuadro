@@ -1,9 +1,9 @@
 {
   "name": "better-obsidian-becuadro",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
-  "description": "Plugin de Obsidian de becuadro, con su instalador",
+  "description": "Becuadro Obsidian: plugin de Obsidian de becuadro, con su instalador",
   "license": "SEE LICENSE IN LICENSE",
   "bin": {
     "better-obsidian-becuadro": "setup/app.js"
@@ -21,7 +21,7 @@
     "prepare": "npm run build",
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=cjs --target=es2022 --external:obsidian --external:electron --external:@codemirror/* --external:@lezer/* --outfile=main.js",
     "dev": "esbuild src/main.ts --bundle --format=cjs --target=es2022 --external:obsidian --external:electron --external:@codemirror/* --external:@lezer/* --outfile=main.js --sourcemap=inline --watch",
-    "test": "node setup/prueba.js"
+    "test": "node setup/prueba.js && node setup/prueba-agentes.js"
   },
   "engines": {
     "node": ">=24"
