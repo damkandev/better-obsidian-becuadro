@@ -32,6 +32,30 @@ La misma bóveda, sin el plugin y con él. Los datos son de una bóveda de demos
 
 ![Historial de los pitches por día: cambios de etapa, tareas cerradas y acuerdos](docs/despues-historial.jpg)
 
+## Cómo se ve
+
+Todo sale de la misma bóveda de demostración. En las grabaciones, las respuestas de Claude están guardadas de antes y se repiten más rápido, así que en tu bóveda va a tardar más.
+
+**Crear pitch: lee las reuniones y propone opciones.** Cada paso muestra los archivos que lee, y cada opción lleva su evidencia y sus fuentes.
+
+![Crear pitch: Claude lista archivos, lee los pitches y las reuniones, busca y propone seis opciones con sus fuentes](docs/crear-pitch-opciones.gif)
+
+**Elegir una opción y responder las preguntas.** El borrador se abre al lado con la barra «Borrador» y el botón «Subir». Las preguntas llegan como formulario, y con las respuestas Claude edita la nota.
+
+![Se elige una opción, el borrador se abre al lado y se responde el formulario de preguntas](docs/crear-pitch-borrador.gif)
+
+**Comentar un fragmento.** El texto seleccionado queda citado con su nota y su línea sobre el campo del chat.
+
+![Una línea del borrador citada en el chat, debajo del formulario de preguntas](docs/comentar.jpg)
+
+**Chat al lado de la Lista.** El chat busca en las tareas y responde con enlaces a las notas. En la Lista, el pitch nuevo aparece como «Borrador».
+
+![Pregunta en el chat lateral sobre las tareas que faltan, junto a la Lista de pitches](docs/chat.gif)
+
+**Ajustes.** Con qué suscripción conversa el chat, qué puede hacer sin preguntar y qué integraciones ve.
+
+![Ajustes del plugin: chat con Claude, accesos del chat e integraciones agrupadas](docs/ajustes.jpg)
+
 ## Instalación
 
 Requiere Node.js 24 o superior y Obsidian 1.10 o superior. Para el chat y «Crear pitch» hace falta además [Claude Code](https://claude.com/claude-code) o [Codex](https://github.com/openai/codex) instalado, con la sesión de tu suscripción iniciada en la terminal.
