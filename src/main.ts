@@ -3,6 +3,7 @@ import { propiedadesLindas } from "./propiedades";
 import { flujo } from "./flujo";
 import { variables } from "./variables";
 import { HISTORIAL, Historial } from "./historial";
+import { SPRINTS, Sprints, opcionesSprints } from "./sprints";
 import { CHAT, Chat, NOMBRES, pathDelShell, PITCH, PaginaPitch, formularioOpciones, formularioPreguntas } from "./chat";
 import { borradores } from "./git";
 import { ACCESOS, leerIntegraciones, type Acceso, type Integracion, type Proveedor } from "./agentes";
@@ -86,6 +87,12 @@ export default class Becuadro extends Plugin {
       name: "Historial",
       icon: "history",
       factory: (controller, contenedor) => new Historial(controller, contenedor),
+    });
+    this.registerBasesView(SPRINTS, {
+      name: "Sprints",
+      icon: "calendar-range",
+      factory: (controller, contenedor) => new Sprints(controller, contenedor),
+      options: opcionesSprints,
     });
     propiedadesLindas(this);
     borradores(this, RAIZ);

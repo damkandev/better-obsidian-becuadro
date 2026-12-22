@@ -1671,3 +1671,562 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   border-style: dashed;
   color: var(--text-muted);
 }
+
+/* Sprints: un calendario que baja semana por semana. Cada sprint es una franja de color y sus pitches van debajo, en el mismo tono. */
+body.becuadro {
+  --bq-sprint-1: #3a6db3;
+  --bq-sprint-2: #a35b10;
+  --bq-sprint-3: #2c7a59;
+  --bq-sprint-4: #a1457a;
+  --bq-hoy: #c8322f;
+  --bq-atraso: #c8322f;
+}
+.bq-sprints {
+  container-type: inline-size;
+  font-size: var(--font-ui-small);
+}
+.bq-sprints-pedir {
+  padding: 40px;
+  color: var(--text-muted);
+}
+.bq-sprints-pedir label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bq-sprints-marco {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 0 40px 60px;
+}
+.bq-cal {
+  flex: 1;
+  min-width: 0;
+}
+.bq-cal-cabeza {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--background-primary);
+}
+.bq-cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0;
+}
+body.becuadro .bq-cal-ir {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--text-normal) 12%, transparent);
+  border-radius: var(--radius-s);
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  font-weight: 500;
+  cursor: var(--cursor);
+}
+body.becuadro .bq-cal-ir:hover {
+  background: color-mix(in srgb, var(--text-normal) 5%, transparent);
+}
+body.becuadro .bq-cal-ir.is-hoy {
+  margin-left: auto;
+}
+.bq-cal-carga {
+  width: 44px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+}
+.bq-cal-carga > span {
+  display: block;
+  height: 100%;
+  background: var(--c);
+}
+.bq-cal-carga.is-pasada > span {
+  background: var(--text-error);
+}
+.bq-cal-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.bq-cal-dias > span {
+  padding: 4px 8px;
+}
+
+.bq-semana {
+  position: relative;
+  isolation: isolate;
+  min-height: 124px;
+  scroll-margin-top: 72px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.bq-semana-fondo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.bq-dia {
+  padding: 6px 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.bq-dia + .bq-dia {
+  border-left: 1px solid color-mix(in srgb, var(--text-normal) 6%, transparent);
+}
+.bq-dia.is-finde {
+  background: color-mix(in srgb, var(--text-normal) 3%, transparent);
+}
+.bq-dia-numero {
+  display: inline-block;
+  min-width: 20px;
+  height: 20px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+/* En qué día estamos: la etiqueta roja y la línea de «ahora», que cruza la semana sobre las barras. */
+.bq-hoy {
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--bq-hoy);
+  color: #f5f4f0;
+  font-weight: 600;
+  line-height: 20px;
+}
+.bq-dia-numero.bq-hoy {
+  margin-left: -4px;
+}
+.bq-ahora {
+  position: absolute;
+  z-index: 0;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--bq-hoy);
+  pointer-events: none;
+}
+/* Los textos de las barras quedan sobre la línea. */
+:is(.bq-sprint, .bq-pitch, .bq-reunion) > span {
+  position: relative;
+  z-index: 1;
+}
+.bq-ahora::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+/* La cuadrícula acomoda sola las barras: cada una ocupa la primera fila libre en sus días. */
+.bq-semana-barras {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 3px 0;
+  padding: 32px 0 3px;
+}
+/* Lo que pasa en un día: reuniones y la demo del sprint. */
+.bq-semana-citas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  align-items: start;
+  gap: 3px 0;
+  padding-bottom: 10px;
+}
+/* La demo con QA: un bloque por pitch, de 20 minutos cada uno. Lleno, el pitch ya se cerró. */
+.bq-demo {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 5px;
+  margin: 2px 5px 0;
+  padding: 6px 7px;
+  border: 1px solid var(--c);
+  border-radius: 5px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.25;
+  cursor: grab;
+  touch-action: none;
+}
+.bq-demo:hover {
+  background: color-mix(in srgb, var(--c) 8%, var(--background-primary));
+}
+.bq-demo-titulo {
+  display: flex;
+  gap: 5px;
+  font-weight: 600;
+}
+.bq-demo-icono {
+  display: flex;
+  flex: none;
+  color: var(--c);
+  --icon-size: 14px;
+}
+.bq-demo-bloques {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.bq-demo-bloque {
+  width: 16px;
+  height: 12px;
+  border: 1.5px solid var(--c);
+  border-radius: 3px;
+  cursor: var(--cursor-link);
+}
+.bq-demo-bloque.is-listo {
+  background: var(--c);
+}
+.bq-demo-bloque.is-encima {
+  background: color-mix(in srgb, var(--c) 45%, var(--background-primary));
+}
+.bq-demo-bloque.is-listo.is-encima {
+  background: color-mix(in srgb, var(--c) 75%, var(--text-normal));
+}
+.bq-demo-tiempo {
+  color: var(--text-muted);
+}
+.bq-demo:focus-visible,
+.bq-demo-bloque:focus-visible {
+  outline: 2px solid var(--text-normal);
+  outline-offset: 1px;
+}
+.bq-sprint,
+.bq-pitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+:is(.bq-sprint, .bq-pitch).empieza {
+  margin-left: 4px;
+  border-start-start-radius: 5px;
+  border-end-start-radius: 5px;
+}
+:is(.bq-sprint, .bq-pitch).termina {
+  margin-right: 4px;
+  border-start-end-radius: 5px;
+  border-end-end-radius: 5px;
+}
+.bq-sprint {
+  position: relative;
+  grid-row: 1;
+  height: 26px;
+  background: var(--c);
+  color: #f5f4f0;
+}
+:is(.bq-sprint, .bq-pitch).empieza {
+  padding-left: 14px;
+}
+:is(.bq-sprint, .bq-pitch).termina {
+  padding-right: 14px;
+}
+/* Los bordes de un sprint o de un pitch se toman para estirarlo. */
+.bq-borde {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.bq-borde.is-inicio {
+  left: 0;
+}
+.bq-borde.is-fin {
+  right: 0;
+}
+.bq-borde::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 5px;
+  width: 3px;
+  border-radius: 2px;
+  background: #f5f4f0;
+  opacity: 0.5;
+}
+.bq-pitch .bq-borde::after {
+  background: var(--text-normal);
+  opacity: 0;
+}
+.bq-pitch.is-encima .bq-borde::after {
+  opacity: 0.35;
+}
+.bq-pitch .bq-borde:hover::after,
+.bq-pitch .bq-borde:focus-visible::after {
+  opacity: 0.9;
+}
+.bq-borde:hover::after,
+.bq-borde:focus-visible::after {
+  top: 4px;
+  bottom: 4px;
+  opacity: 1;
+}
+.bq-borde:focus-visible {
+  outline: 2px solid var(--text-normal);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+.bq-sprints.is-estirando,
+.bq-sprints.is-estirando * {
+  cursor: var(--agarre, ew-resize) !important;
+  user-select: none;
+}
+.bq-sprint-nombre {
+  flex: none;
+  font-weight: 700;
+}
+.bq-sprint-fechas,
+.bq-sprint-lado {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bq-sprint-lado {
+  margin-left: auto;
+  font-weight: 500;
+}
+.bq-pitch {
+  position: relative;
+  height: 24px;
+  background: color-mix(in srgb, var(--c) var(--tono, 20%), var(--background-primary));
+  color: var(--text-normal);
+  cursor: var(--cursor-link);
+}
+/* El atraso: la misma línea, en rojo desde que se pasó del plazo. */
+.bq-pitch.is-atraso {
+  padding-right: calc(100% - var(--a-tiempo) + 8px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--tono, 20%), var(--background-primary)) var(--a-tiempo), var(--bq-atraso) var(--a-tiempo));
+}
+.bq-pitch.is-todo-atraso {
+  padding-right: 14px;
+  color: #f5f4f0;
+}
+.bq-pitch.is-todo-atraso .bq-estado {
+  filter: brightness(0) invert(1);
+}
+.bq-atraso {
+  color: #f5f4f0;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+}
+.bq-pitch.is-atraso > .bq-atraso {
+  position: absolute;
+  right: 14px;
+}
+.bq-pitch.is-todo-atraso > .bq-atraso {
+  position: relative;
+  right: 0;
+  flex: none;
+  margin-left: auto;
+}
+.bq-pitch.is-atraso .bq-borde.is-fin::after {
+  background: #f5f4f0;
+}
+/* Todos los tramos del pitch bajo el cursor, no solo el de esa semana. */
+.bq-pitch.is-encima {
+  --tono: 45%;
+}
+.bq-pitch.is-encima.is-atraso {
+  --bq-atraso: #a3211f;
+}
+.bq-pitch-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.bq-pitch .bq-tam {
+  margin-left: auto;
+}
+.bq-tam {
+  flex: none;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--text-normal) 9%, transparent);
+  color: var(--text-normal);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.bq-reunion {
+  margin: 0 4px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.3;
+  cursor: var(--cursor-link);
+}
+.bq-reunion > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bq-reunion:hover {
+  background: color-mix(in srgb, var(--text-normal) 6%, transparent);
+  color: var(--text-normal);
+}
+:is(.bq-pitch, .bq-reunion, .bq-suelto):focus-visible {
+  outline: 2px solid var(--text-normal);
+  outline-offset: 1px;
+}
+
+/* Al arrastrar un pitch, se ilumina el sprint bajo el cursor. En rojo si no cabe. */
+.bq-dia.is-destino {
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+.bq-dia.is-destino.no-cabe {
+  background: color-mix(in srgb, var(--text-error) 14%, transparent);
+}
+body.becuadro .bq-cal-ir.is-destino {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+body.becuadro .bq-cal-ir.is-destino.no-cabe {
+  border-color: var(--text-error);
+  background: color-mix(in srgb, var(--text-error) 14%, transparent);
+}
+
+.bq-bandeja {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: 260px;
+  padding-top: 8px;
+}
+.bq-bandeja-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  font-weight: 600;
+}
+.bq-bandeja-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-bottom: 24px;
+}
+.bq-bandeja-vacia {
+  color: var(--text-muted);
+}
+.bq-suelto {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-primary);
+  cursor: grab;
+}
+.bq-suelto:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+.bq-suelto-titulo {
+  color: var(--text-normal);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.bq-suelto-pie {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bq-suelto-prioridad {
+  display: flex;
+}
+body.becuadro .bq-suelto-mover {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+body.becuadro .bq-suelto-mover:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.bq-suelto-mover svg {
+  width: 14px;
+  height: 14px;
+}
+.is-arrastrando .bq-bandeja {
+  outline: 1px dashed var(--background-modifier-border-focus);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+/* Con una nota abierta al lado, la bandeja sube y el calendario usa todo el ancho. */
+@container (max-width: 860px) {
+  .bq-sprints-marco {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline: 20px;
+  }
+  .bq-bandeja {
+    position: static;
+    order: -1;
+    width: auto;
+  }
+  .bq-bandeja-lista {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .bq-suelto {
+    flex: 0 0 200px;
+  }
+  .bq-sprint-fechas {
+    display: none;
+  }
+  .bq-cal-carga {
+    width: 20px;
+  }
+  .bq-demo-icono {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-dia,
+  .bq-pitch,
+  .bq-reunion,
+  body.becuadro .bq-cal-ir {
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+  .bq-cal-carga > span {
+    transition: width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}

@@ -20,6 +20,7 @@ La misma bóveda, sin el plugin y con él. Los datos son de una bóveda de demos
 ## Qué hace
 
 - **Lista de pitches.** Una vista de Bases que agrupa los pitches por estado, con un ícono de avance como el de Linear. Cada pitch se despliega para mostrar sus tareas, y el estado, la prioridad, el tamaño y las personas se cambian con un clic.
+- **Sprints.** Un calendario que baja semana por semana, con cada sprint como una franja de color y sus pitches debajo. Un pitch va en el sprint de su `ciclo` o, si está vacío, en el que se comprometieron sus tareas; si se pasa del sprint, la línea sigue en rojo y dice los días de atraso. Los pitches sin sprint quedan al lado: al arrastrar uno al calendario, dice si cabe antes de soltarlo, y al soltarlo se guarda en `ciclo`. Los sprints y los pitches se alargan o acortan desde sus bordes: el fin de un sprint corre los que siguen, y las fechas de un pitch se guardan en `inicio` y `fin`. Cada sprint lleva una marca «Demo y QA», con un bloque de 20 minutos por pitch, que se arrastra a otro día. También muestra las reuniones y el día de hoy. Los nombres de los sprints salen de `ciclos`, en `operacion/opciones.md`; la fecha de inicio, las horas por sprint y las de S, M y L se cambian en las opciones de la vista.
 - **Panel lateral.** Un clic en una fila abre la nota a la derecha, sin perder la vista.
 - **Historial.** Una línea de tiempo con lo que pasó en los pitches y sus tareas. Sale de las líneas del `## Log` y de los cambios de estado en git.
 - **Notas de pitch más legibles.** Las propiedades llevan ícono y los bloques `flujo` y `flujo-chat` se dibujan como pasos y fichas.
@@ -67,11 +68,11 @@ npx github:damkandev/better-obsidian-becuadro
 El instalador pregunta en la misma terminal:
 
 ```
-♮ Becuadro Obsidian 2.1.0
+♮ Becuadro Obsidian 2.2.0
 
 ✔ ¿En qué bóveda lo instalo? ~/Documentos/operacion
 ✔ Compilar el plugin · ya venía compilado
-✔ Copiar el plugin · de 2.0.0 a 2.1.0
+✔ Copiar el plugin · de 2.1.0 a 2.2.0
 ✔ Activar el plugin · ya estaba activado
 ✔ Buscar las personas del equipo · 4 en operacion/opciones.md
 ✔ Revisar git · el historial usa los commits
@@ -92,7 +93,7 @@ Desde una copia del repositorio, `npm install` y `npm run setup` hacen lo mismo 
 npm install
 npm run dev     # recompila main.js al guardar
 npm run build   # revisa tipos y compila
-npm test        # prueba el instalador en bóvedas temporales y cómo se leen las CLIs del chat
+npm test        # prueba el instalador en bóvedas temporales, cómo se leen las CLIs del chat y las cuentas de los sprints
 ```
 
 Para probarlo, enlaza el repo como `.obsidian/plugins/becuadro-linear/` de una bóveda y activa «Becuadro Obsidian» en Configuración → Complementos de la comunidad.

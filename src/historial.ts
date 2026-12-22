@@ -27,7 +27,7 @@ let filtro = 0;
 // Cuándo llegó una nota a su estado actual: el último commit que cambió la línea «estado: X».
 // Si ese cambio aún no está en git, vale la fecha de la última edición del archivo.
 // ponytail: un `git log` por nota. Con cientos de notas, pedirlos todos en una sola llamada.
-function desde(app: App, nota: TFile, estado: string): Promise<Date> {
+export function desde(app: App, nota: TFile, estado: string): Promise<Date> {
   const adapter = app.vault.adapter;
   const respaldo = new Date(nota.stat.mtime);
   if (!(adapter instanceof FileSystemAdapter)) return Promise.resolve(respaldo);

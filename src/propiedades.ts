@@ -13,6 +13,7 @@ const CLAVES: Record<string, string> = {
   equipo: "users-round",
   ciclo: "refresh-cw",
   inicio: "calendar",
+  fin: "calendar-check",
   pitch: "target",
   este_sprint: "zap",
   depende_de: "link-2",

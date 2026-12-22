@@ -1,7 +1,7 @@
 {
   "id": "becuadro-linear",
   "name": "Becuadro Obsidian",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "minAppVersion": "1.10.0",
   "description": "Pitches, tareas y un chat con Claude o Codex para la bóveda de becuadro.",
   "author": "becuadro",
