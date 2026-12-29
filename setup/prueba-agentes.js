@@ -1,6 +1,10 @@
 // Traduce líneas reales de las CLIs a eventos del chat: node setup/prueba-agentes.js
 import assert from "node:assert/strict"
-import { argumentos, conBorradores, leerIntegraciones, conCitas, leer, leerBorradores, leerOpciones, leerPreguntas, paso, respuestas } from "../src/agentes.ts"
+import { execFileSync } from "node:child_process"
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { argumentos, conBorradores, leerIntegraciones, conCitas, leer, leerBorradores, leerOpciones, leerPreguntas, paso, respuestas, traer } from "../src/agentes.ts"
 
 const claude = (o) => leer("claude", JSON.stringify(o))
 const codex = (o) => leer("codex", JSON.stringify(o))
@@ -88,5 +92,70 @@ assert.deepEqual(leerIntegraciones("claude", lista), [
   { nombre: "Linear", estado: "lista" }, { nombre: "Slack", estado: "falta-sesion" },
 ])
 assert.deepEqual(leerIntegraciones("codex", '[{"name":"hilo","enabled":true,"auth_status":"unsupported"},{"name":"x","enabled":false}]'), [{ nombre: "hilo", estado: "lista" }])
+
+// «Subir» con el repositorio adelantado: trae lo ajeno sin tocar lo que está sin commit, y si choca deja todo igual.
+{
+  const base = mkdtempSync(join(tmpdir(), "bq-traer-"))
+  const en = (quien) => (args) => execFileSync("git", ["-c", "user.name=x", "-c", "user.email=x@x", ...args], { cwd: join(base, quien), encoding: "utf8", stdio: "pipe" })
+  const escribir = (quien, nota, texto) => writeFileSync(join(base, quien, nota), texto)
+  const guardar = (quien, nota, texto) => { escribir(quien, nota, texto); en(quien)(["add", nota]); en(quien)(["commit", "-qm", nota]) }
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(base, "repo")])
+  execFileSync("git", ["clone", "-q", join(base, "repo"), join(base, "yo")], { stdio: "pipe" })
+  en("yo")(["checkout", "-qB", "main"])
+  guardar("yo", "a.md", "a\n"); guardar("yo", "b.md", "b\n"); en("yo")(["push", "-qu", "origin", "main"])
+  execFileSync("git", ["clone", "-q", join(base, "repo"), join(base, "otra")])
+  const git = async (args) => en("yo")(args), existe = (ruta) => existsSync(join(base, "yo", ruta))
+
+  guardar("otra", "c.md", "c\n"); en("otra")(["push", "-q"])
+  guardar("yo", "a.md", "a2\n"); escribir("yo", "b.md", "sin commit\n")
+  assert.throws(() => en("yo")(["push", "-q"])) // el caso que fallaba
+  assert.equal(await traer(git, existe), true); en("yo")(["push", "-q"])
+  assert.equal(await traer(git, existe), false) // ya está al día
+  assert.equal(readFileSync(join(base, "yo", "c.md"), "utf8"), "c\n")
+  assert.equal(readFileSync(join(base, "yo", "b.md"), "utf8"), "sin commit\n")
+
+  en("otra")(["pull", "-q"]); guardar("otra", "a.md", "de otra\n"); en("otra")(["push", "-q"])
+  guardar("yo", "a.md", "mío\n")
+  await assert.rejects(traer(git, existe), /choca .* en «a»\./)
+  assert.equal(readFileSync(join(base, "yo", "a.md"), "utf8"), "mío\n")
+  assert.equal(readFileSync(join(base, "yo", "b.md"), "utf8"), "sin commit\n")
+  assert.equal(en("yo")(["status", "--porcelain"]), " M b.md\n")
+
+  // Una unión empezada en la terminal no se deshace.
+  assert.throws(() => en("yo")(["merge", "-q", "@{u}"]))
+  escribir("yo", "a.md", "resuelto a mano\n")
+  await assert.rejects(traer(git, existe), /a medias/)
+  assert.equal(readFileSync(join(base, "yo", "a.md"), "utf8"), "resuelto a mano\n")
+  en("yo")(["merge", "--abort"])
+
+  // Un archivo ignorado con el mismo nombre que uno que llega: git lo pisaría sin avisar.
+  en("yo")(["reset", "-q", "--hard", "HEAD~1"]); en("yo")(["merge", "-q", "@{u}"])
+  guardar("otra", "ñandú.md", "de otra\n"); en("otra")(["push", "-q"])
+  writeFileSync(join(base, "yo", ".git/info/exclude"), "ñandú.md\n"); escribir("yo", "ñandú.md", "borrador\n")
+  await assert.rejects(traer(git, existe), /en «ñandú»/)
+  assert.equal(readFileSync(join(base, "yo", "ñandú.md"), "utf8"), "borrador\n")
+  rmSync(join(base, "yo", "ñandú.md")); assert.equal(await traer(git, existe), true)
+
+  // Una nota sin commit que también cambió en el repositorio: git se niega antes de unir y el aviso la nombra.
+  guardar("otra", "ñandú.md", "de otra 2\n"); en("otra")(["push", "-q"]); escribir("yo", "ñandú.md", "mío\n")
+  await assert.rejects(traer(git, existe), /en «ñandú»/)
+  assert.equal(readFileSync(join(base, "yo", "ñandú.md"), "utf8"), "mío\n")
+  en("yo")(["checkout", "-q", "--", "ñandú.md"]); assert.equal(await traer(git, existe), true); en("yo")(["push", "-q"])
+
+  // Solo avanzar, como lo hace el plugin por su cuenta: trae lo nuevo, pero si hay commits sin subir no mezcla nada.
+  en("otra")(["pull", "-q"]); guardar("otra", "d.md", "d\n"); en("otra")(["push", "-q"]); escribir("yo", "b.md", "sin commit\n")
+  assert.equal(await traer(git, existe, true), true)
+  assert.equal(readFileSync(join(base, "yo", "d.md"), "utf8"), "d\n"); assert.equal(readFileSync(join(base, "yo", "b.md"), "utf8"), "sin commit\n")
+  guardar("otra", "e.md", "e\n"); en("otra")(["push", "-q"]); guardar("yo", "a.md", "sin subir\n")
+  const mio = en("yo")(["rev-parse", "HEAD"])
+  assert.equal(await traer(git, existe, true), false)
+  assert.equal(en("yo")(["rev-parse", "HEAD"]), mio); assert.equal(existe("e.md"), false)
+  // Y una nota con cambios sin commit que también cambió allá no se pisa.
+  assert.equal(await traer(git, existe), true); en("yo")(["push", "-q"]); en("otra")(["pull", "-q"])
+  guardar("otra", "b.md", "de otra\n"); en("otra")(["push", "-q"])
+  await assert.rejects(traer(git, existe, true), /en «b»/)
+  assert.equal(readFileSync(join(base, "yo", "b.md"), "utf8"), "sin commit\n")
+  rmSync(base, { recursive: true, force: true })
+}
 
 console.log("agentes: ok")

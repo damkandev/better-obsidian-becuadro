@@ -5,7 +5,7 @@ import { variables } from "./variables";
 import { HISTORIAL, Historial } from "./historial";
 import { SPRINTS, Sprints, opcionesSprints } from "./sprints";
 import { CHAT, Chat, NOMBRES, pathDelShell, PITCH, PaginaPitch, formularioOpciones, formularioPreguntas } from "./chat";
-import { borradores } from "./git";
+import { borradores, traerCambios } from "./git";
 import { ACCESOS, leerIntegraciones, type Acceso, type Integracion, type Proveedor } from "./agentes";
 import { App, Editor, ItemView, Platform, PluginSettingTab, Setting, TAbstractFile, Keymap, Menu, Plugin, TFile, TFolder, Vault, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 
@@ -28,6 +28,7 @@ export default class Becuadro extends Plugin {
   abiertas = new Set<string>();
   chat: Proveedor = "claude";
   acceso: Acceso = "todo";
+  traeSolo = true;
 
   async onload() {
     await this.vestir();
@@ -35,6 +36,7 @@ export default class Becuadro extends Plugin {
     this.abiertas = new Set(datos?.abiertas ?? []);
     this.chat = datos?.chat ?? "claude";
     this.acceso = datos?.acceso ?? "todo";
+    this.traeSolo = datos?.traeSolo ?? true;
     if (Platform.isDesktopApp) this.addSettingTab(new Ajustes(this.app, this));
     this.registerView(NAV, leaf => new Nav(leaf, this));
     this.registerView(INICIO, leaf => new Inicio(leaf, this));
@@ -105,6 +107,7 @@ export default class Becuadro extends Plugin {
       this.registerView(CHAT, leaf => new Chat(leaf, this));
       this.registerView(PITCH, leaf => new PaginaPitch(leaf, this));
       this.addRibbonIcon("message-square", "Abrir chat", () => this.abrirChat());
+      this.addCommand({ id: "traer", name: "Traer cambios", callback: () => traerCambios(this.app, RAIZ) });
       this.addCommand({ id: "chat", name: "Abrir chat", callback: () => this.abrirChat() });
       // Las respuestas vuelven a la conversación donde está el formulario: el panel o la página.
       this.registerMarkdownCodeBlockProcessor("preguntas", (fuente, el) => formularioPreguntas(fuente, el, texto => {
@@ -169,7 +172,7 @@ export default class Becuadro extends Plugin {
   }
 
   guardar() {
-    return this.saveData({ abiertas: [...this.abiertas], chat: this.chat, acceso: this.acceso });
+    return this.saveData({ abiertas: [...this.abiertas], chat: this.chat, acceso: this.acceso, traeSolo: this.traeSolo });
   }
 
   // El chat vive en el panel derecho; si ya está abierto, solo se muestra.
@@ -337,6 +340,12 @@ class Ajustes extends PluginSettingTab {
         this.plugin.acceso = v as Acceso;
         this.plugin.guardar();
       }));
+    new Setting(el).setName("Traer cambios solo")
+      .setDesc("Trae lo que suben otras personas al volver a Obsidian y cada minuto. No toca las notas que tengas con cambios ni mezcla commits que no has subido.")
+      .addToggle(t => t.setValue(this.plugin.traeSolo).onChange(v => {
+        this.plugin.traeSolo = v;
+        this.plugin.guardar();
+      }));
     new Setting(el).setName("Integraciones").setHeading();
     const caja = el.createDiv("bq-integraciones");
     this.integraciones(caja);
@@ -432,6 +441,10 @@ class Inicio extends ItemView {
         await leaf.setViewState({ type: PITCH, active: true });
         if (leaf.view instanceof PaginaPitch) leaf.view.encargar("Crear pitch", CREAR_PITCH);
       });
+      const traer = acciones.createEl("button", { cls: "bq-accion" });
+      setIcon(traer.createSpan(), "download");
+      traer.createSpan({ text: "Traer cambios" });
+      traer.addEventListener("click", () => traerCambios(this.app, RAIZ));
     }
 
     const vistas: TFile[] = [];

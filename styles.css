@@ -1409,6 +1409,13 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   margin-left: 8px;
 }
 
+.bq-llego {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
 /* Formulario de preguntas del chat. */
 .bq-preguntas {
   display: flex;

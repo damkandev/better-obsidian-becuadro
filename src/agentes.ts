@@ -200,3 +200,37 @@ export function leer(proveedor: Proveedor, linea: string): Evento[] {
     default: return [];
   }
 }
+
+const choque = (rutas: string[]) => {
+  const nombres = rutas.map(r => `«${r.endsWith(".md") ? r.split("/").pop()!.slice(0, -3) : r}»`);
+  const resto = nombres.length - 3;
+  return new Error(`choca con cambios que subió otra persona en ${nombres.slice(0, 3).join(", ")}${resto > 0 ? ` y ${resto} más` : ""}. Tus notas no se tocaron.`);
+};
+
+// Trae lo que subieron otras personas y dice si había algo nuevo. Une en vez de rebasar: así no toca las notas con cambios sin commit.
+// Si chocan, deshace la unión y todo queda como estaba. Con `soloAvanzar`, si hay commits sin subir no hace nada: mezclar lo decide la persona.
+export async function traer(git: (args: string[]) => Promise<string>, existe: (ruta: string) => boolean, soloAvanzar = false): Promise<boolean> {
+  const lista = async (...args: string[]) => (await git([...args, "-z"])).split("\0").filter(Boolean);
+  // Una unión a medias, empezada en la terminal, es de la persona: el --abort de abajo la borraría.
+  if (await git(["rev-parse", "-q", "--verify", "MERGE_HEAD"]).then(() => true, () => false)) {
+    throw new Error("hay una unión a medias en el repositorio. Termínala en la terminal.");
+  }
+  await git(["fetch"]);
+  if ((await git(["rev-list", "--count", "HEAD..@{u}"])).trim() === "0") return false;
+  if (soloAvanzar && (await git(["rev-list", "--count", "@{u}..HEAD"])).trim() !== "0") return false;
+  // git pisa sin avisar los archivos ignorados, como los borradores o lo que solo está en este computador: lo que llega y ya existe aquí sin seguimiento, choca.
+  // En minúsculas: en macOS, una nota que solo cambió de mayúsculas es la misma.
+  const seguidos = new Set((await lista("ls-files")).map(r => r.toLowerCase()));
+  const pisados = (await lista("diff", "--name-only", "--no-renames", "--diff-filter=A", "HEAD", "@{u}")).filter(r => !seguidos.has(r.toLowerCase()) && existe(r));
+  if (pisados.length) throw choque(pisados);
+  try {
+    await git(soloAvanzar ? ["merge", "--ff-only", "@{u}"] : ["merge", "-m", "Traer los cambios del repositorio", "@{u}"]);
+  } catch (e) {
+    // Las que chocan quedan marcadas; si git se niega antes de empezar, las nombra con sangría y no hay nada que deshacer.
+    const marcadas = await lista("diff", "--name-only", "--diff-filter=U").catch(() => []);
+    await git(["merge", "--abort"]).catch(() => {});
+    const rutas = [...marcadas, ...[...String((e as any).stderr).matchAll(/^\t(.+)$/gm)].map(m => m[1])];
+    throw rutas.length ? choque(rutas) : e;
+  }
+  return true;
+}
