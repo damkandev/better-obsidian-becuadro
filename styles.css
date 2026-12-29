@@ -1,23 +1,77 @@
-/* Estilo de becuadro.cl: papel, tinta y Commissioner. */
+/* Estilo de becuadro.cl: papel, tinta y Commissioner. De noche se dan vuelta: la tinta es el fondo y el papel, la letra.
+   Las reglas de más abajo usan estas variables y así sirven para los dos temas. Solo son fijos las franjas de los sprints,
+   el rojo y la letra que va encima, iguales en ambos. */
 body.becuadro.theme-light {
   --papel: #f5f4f0;
   --papel-hondo: #edebe5;
+  --papel-alt: #efede8;
+  --papel-hondo-alt: #e6e4dd;
   --tinta: #232533;
   --tinta-suave: #555762;
   --tinta-tenue: #8b8c94;
+  --tinta-viva: #2c2f3e;
+  --velo: rgb(255 255 255 / 35%);
+  --sombra: rgb(35 37 51 / 10%);
+  --grano: 0.035;
+  --ocre: #b08443;
+  --ocre-texto: #7a5a2c;
+  --cafe: #76563f;
 
+  --bq-tenue: #a3a3a8;
+  --bq-curso: #b08443;
+  --bq-hecho: #5b7fae;
+  --tono-pitch: 20%;
+  --pureza: 100%;
+}
+body.becuadro.theme-dark {
+  --papel: #1b1c25;
+  --papel-hondo: #15161d;
+  --papel-alt: #23242c;
+  --papel-hondo-alt: #101117;
+  --tinta: #eceae4;
+  --tinta-suave: #b0b0b6;
+  --tinta-tenue: #83848e;
+  --tinta-viva: #ffffff;
+  --velo: rgb(255 255 255 / 4%);
+  --sombra: rgb(0 0 0 / 45%);
+  --grano: 0.022;
+  --ocre: #d3a560;
+  --ocre-texto: #e2bd84;
+  --cafe: #d6b08f;
+
+  --bq-tenue: #8d8e98;
+  --bq-curso: #d3a560;
+  --bq-hecho: #86a9da;
+  --tono-pitch: 29%; /* sobre fondo oscuro, el mismo tinte se nota menos */
+  --pureza: 70%; /* las líneas finas de cada sprint, mezcladas con la letra para que se vean */
+
+  /* Los grises de Obsidian, con el tono de la tinta: de aquí salen botones, campos, tarjetas de ajustes y menús. */
+  --color-base-00: var(--papel);
+  --color-base-05: #1f2028;
+  --color-base-10: var(--papel-alt);
+  --color-base-20: #25262f;
+  --color-base-25: #2b2c36;
+  --color-base-30: #34353f;
+  --color-base-35: #3e404b;
+  --color-base-40: #50525f;
+  --color-base-50: #696b77;
+  --color-base-60: var(--tinta-tenue);
+  --color-base-70: var(--tinta-suave);
+  --color-base-100: var(--tinta);
+}
+body.becuadro:is(.theme-light, .theme-dark) {
   --font-interface: Commissioner, -apple-system, sans-serif;
   --font-text: Commissioner, -apple-system, sans-serif;
 
   --background-primary: var(--papel);
-  --background-primary-alt: #efede8;
+  --background-primary-alt: var(--papel-alt);
   --background-secondary: var(--papel-hondo);
-  --background-secondary-alt: #e6e4dd;
-  --background-modifier-border: rgb(35 37 51 / 10%);
-  --background-modifier-border-hover: rgb(35 37 51 / 18%);
-  --background-modifier-border-focus: rgb(35 37 51 / 30%);
-  --background-modifier-hover: rgb(35 37 51 / 6%);
-  --background-modifier-active-hover: rgb(35 37 51 / 9%);
+  --background-secondary-alt: var(--papel-hondo-alt);
+  --background-modifier-border: color-mix(in srgb, var(--tinta) 10%, transparent);
+  --background-modifier-border-hover: color-mix(in srgb, var(--tinta) 18%, transparent);
+  --background-modifier-border-focus: color-mix(in srgb, var(--tinta) 30%, transparent);
+  --background-modifier-hover: color-mix(in srgb, var(--tinta) 6%, transparent);
+  --background-modifier-active-hover: color-mix(in srgb, var(--tinta) 9%, transparent);
   --background-modifier-form-field: var(--papel);
 
   --text-normal: var(--tinta);
@@ -32,13 +86,13 @@ body.becuadro.theme-light {
 
   --color-accent: var(--tinta);
   --interactive-accent: var(--tinta);
-  --interactive-accent-hover: #2c2f3e;
+  --interactive-accent-hover: var(--tinta-viva);
   --checkbox-color: var(--tinta);
   --link-color: var(--tinta);
   --link-color-hover: var(--tinta-suave);
   --link-external-color: var(--tinta);
 
-  --nav-item-background-active: rgb(35 37 51 / 8%);
+  --nav-item-background-active: color-mix(in srgb, var(--tinta) 8%, transparent);
   --titlebar-background: var(--papel-hondo);
   --titlebar-background-focused: var(--papel-hondo);
   --ribbon-background: var(--papel-hondo);
@@ -52,6 +106,15 @@ body.becuadro :is(.inline-title, .markdown-rendered :is(h1, h2), .cm-header-1, .
   letter-spacing: -0.03em;
 }
 
+/* Obsidian supone un acento con letra blanca. De noche el acento es claro: la perilla de los interruptores se perdía,
+   y los títulos de los grupos de un canvas, que van sobre el color de cada grupo, quedaban oscuros. */
+body.becuadro .checkbox-container.is-enabled {
+  --toggle-thumb-color: var(--papel);
+}
+body.becuadro.theme-dark .canvas-group-label {
+  --text-on-accent: var(--tinta-viva);
+}
+
 /* El grano de papel de becuadro.cl, sobre toda la ventana. */
 body.becuadro::after {
   content: "";
@@ -61,7 +124,7 @@ body.becuadro::after {
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384'%3E %3Cfilter id='paper' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E %3CfeTurbulence type='fractalNoise' baseFrequency='.43' numOctaves='3' stitchTiles='stitch' result='grain'/%3E %3CfeTurbulence type='fractalNoise' baseFrequency='.065 .23' numOctaves='4' stitchTiles='stitch'/%3E %3CfeComposite in2='grain' operator='arithmetic' k2='.32' k3='.68'/%3E %3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.5 0 0 0 0 1'/%3E %3C/filter%3E %3Crect width='100%25' height='100%25' filter='url(%23paper)'/%3E %3C/svg%3E");
   mix-blend-mode: hard-light;
-  opacity: 0.035;
+  opacity: var(--grano);
 }
 
 /* El panel lateral izquierdo muestra solo la navegación: sin explorador, búsqueda ni marcadores. */
@@ -216,12 +279,12 @@ body.becuadro .workspace-leaf-content[data-type="bases"] {
   --bases-table-row-height: 40px;
   --bases-table-column-border-width: 0;
   --bases-table-row-border-width: 1px;
-  --table-border-color: rgb(35 37 51 / 7%);
+  --table-border-color: color-mix(in srgb, var(--tinta) 7%, transparent);
   --bases-table-header-background: transparent;
   --bases-table-header-background-hover: var(--background-modifier-hover);
   --bases-table-header-icon-display: none;
   --bases-table-group-background: transparent;
-  --bases-table-row-background-hover: rgb(35 37 51 / 4%);
+  --bases-table-row-background-hover: color-mix(in srgb, var(--tinta) 4%, transparent);
   --bases-table-cell-edge-padding: 40px;
   --bases-header-padding-start: 40px;
   --bases-header-padding-end: 40px;
@@ -313,7 +376,7 @@ body.becuadro .bases-td.becuadro-control:focus-within {
 body.becuadro .menu {
   background: var(--papel);
   border: 1px solid var(--background-modifier-border);
-  box-shadow: 0 6px 24px rgb(35 37 51 / 10%);
+  box-shadow: 0 6px 24px var(--sombra);
 }
 
 /* Checkbox: el color entra suave; al marcar, la casilla se aprieta y vuelve, y el ✓ se dibuja de izquierda a derecha. */
@@ -343,12 +406,8 @@ body.becuadro .menu {
 }
 
 /* Vista «Lista» de Bases, como la lista de proyectos de Linear. */
-body.becuadro {
-  --bq-tenue: #a3a3a8;
-  --bq-curso: #b08443;
-  --bq-hecho: #5b7fae;
-}
 .bq-lista {
+  container: lista / inline-size;
   padding: 0 40px 60px;
   font-size: var(--font-ui-small);
 }
@@ -371,7 +430,7 @@ body.becuadro {
   height: 36px;
   margin-top: 12px;
   border-radius: var(--radius-s);
-  background: rgb(35 37 51 / 4%);
+  background: color-mix(in srgb, var(--tinta) 4%, transparent);
   font-weight: 600;
 }
 .bq-cuenta {
@@ -380,12 +439,12 @@ body.becuadro {
 }
 .bq-lista-fila {
   height: 44px;
-  border-bottom: 1px solid rgb(35 37 51 / 6%);
+  border-bottom: 1px solid color-mix(in srgb, var(--tinta) 6%, transparent);
   border-radius: var(--radius-s);
   cursor: var(--cursor-link);
 }
 .bq-lista-fila:hover {
-  background: rgb(35 37 51 / 4%);
+  background: color-mix(in srgb, var(--tinta) 4%, transparent);
 }
 .bq-lista-nombre {
   flex: 1;
@@ -395,7 +454,7 @@ body.becuadro {
   gap: 10px;
 }
 .bq-lista-titulo {
-  flex: none;
+  flex: 0 1 auto; /* cede si no cabe, para que «Borrador» no tape la columna siguiente */
   max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -403,7 +462,15 @@ body.becuadro {
   color: var(--text-normal);
   font-weight: 500;
 }
+.bq-lista-id {
+  flex: none;
+  min-width: 62px; /* los títulos parten alineados aunque el número tenga más cifras */
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-variant-numeric: tabular-nums;
+}
 .bq-lista-sub {
+  flex: 1 1 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -429,6 +496,17 @@ body.becuadro {
 .bq-col-avance {
   width: 72px;
 }
+/* Con una nota abierta al lado la Lista se angosta: quedan el ID, el nombre, la prioridad y el avance. */
+@container lista (max-width: 640px) {
+  .bq-lista-sub,
+  .bq-col-persona,
+  .bq-col-texto {
+    display: none;
+  }
+  .bq-lista-titulo {
+    max-width: none;
+  }
+}
 .bq-col.is-vacio,
 .bq-vacio {
   color: var(--text-faint);
@@ -444,7 +522,7 @@ body.becuadro {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgb(35 37 51 / 9%);
+  background: color-mix(in srgb, var(--tinta) 9%, transparent);
   color: var(--text-normal);
   font-size: 9px;
   font-weight: 600;
@@ -471,14 +549,14 @@ body.becuadro {
 body.becuadro .metadata-container {
   --metadata-label-width: 128px;
   --metadata-property-radius: var(--radius-s);
-  --metadata-property-background-hover: rgb(35 37 51 / 4%);
-  --metadata-property-background-active: rgb(35 37 51 / 6%);
+  --metadata-property-background-hover: color-mix(in srgb, var(--tinta) 4%, transparent);
+  --metadata-property-background-active: color-mix(in srgb, var(--tinta) 6%, transparent);
   --metadata-divider-width: 0;
   margin-block: 8px 28px;
   padding: 10px 10px 6px;
-  border: 1px solid rgb(35 37 51 / 7%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 7%, transparent);
   border-radius: 12px;
-  background: rgb(255 255 255 / 35%);
+  background: var(--velo);
 }
 body.becuadro .metadata-properties-heading {
   margin-bottom: 4px;
@@ -557,7 +635,7 @@ body.becuadro .bq-con-ficha > select {
   font-weight: 400;
 }
 .bq-con-ficha:hover .bq-ficha {
-  background: rgb(35 37 51 / 6%);
+  background: color-mix(in srgb, var(--tinta) 6%, transparent);
 }
 .bq-ficha-icono {
   display: flex;
@@ -575,7 +653,7 @@ body.becuadro .bq-con-ficha > select {
   height: 18px;
   padding: 0 4px;
   border-radius: 5px;
-  background: rgb(35 37 51 / 8%);
+  background: color-mix(in srgb, var(--tinta) 8%, transparent);
   font-size: 10px;
   font-weight: 700;
   color: var(--text-normal);
@@ -598,9 +676,9 @@ body.becuadro .bq-con-ficha > select {
   gap: 10px;
   margin: 8px 0 20px;
   padding: 18px 20px;
-  border: 1px solid rgb(35 37 51 / 8%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 8%, transparent);
   border-radius: 12px;
-  background: rgb(255 255 255 / 35%);
+  background: var(--velo);
   font-family: var(--font-interface);
   font-size: var(--font-ui-small);
   line-height: 1.45;
@@ -625,7 +703,7 @@ body.becuadro .bq-con-ficha > select {
   width: 22px;
   height: 22px;
   border-radius: 6px;
-  background: rgb(35 37 51 / 7%);
+  background: color-mix(in srgb, var(--tinta) 7%, transparent);
   color: var(--text-normal);
 }
 .bq-flujo-icono svg {
@@ -654,7 +732,7 @@ body.becuadro .bq-con-ficha > select {
   max-width: 85%;
   padding: 6px 12px;
   border-radius: 14px 14px 14px 4px;
-  background: rgb(35 37 51 / 7%);
+  background: color-mix(in srgb, var(--tinta) 7%, transparent);
   color: var(--text-normal);
 }
 .is-agente .bq-burbuja {
@@ -663,7 +741,7 @@ body.becuadro .bq-con-ficha > select {
 }
 .bq-dato {
   padding: 3px 9px;
-  border: 1px solid rgb(35 37 51 / 12%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 12%, transparent);
   border-radius: 999px;
   background: var(--papel);
   color: var(--text-normal);
@@ -676,8 +754,8 @@ body.becuadro .bq-con-ficha > select {
 .bq-nota {
   padding: 1px 8px;
   border-radius: 999px;
-  background: rgb(176 132 67 / 12%);
-  color: #7a5a2c;
+  background: color-mix(in srgb, var(--ocre) 12%, transparent);
+  color: var(--ocre-texto);
   font-size: var(--font-ui-smaller);
 }
 .bq-flujo-sig {
@@ -717,7 +795,7 @@ body.becuadro {
   --table-header-weight: 600;
   --table-header-color: var(--text-faint);
   --table-header-size: var(--font-ui-smaller);
-  --table-row-background-hover: rgb(35 37 51 / 3%);
+  --table-row-background-hover: color-mix(in srgb, var(--tinta) 3%, transparent);
   --table-cell-vertical-alignment: top;
 }
 body.becuadro .markdown-rendered table,
@@ -725,16 +803,16 @@ body.becuadro .cm-table-widget table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid rgb(35 37 51 / 8%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 8%, transparent);
   border-radius: 12px;
   overflow: hidden;
-  background: rgb(255 255 255 / 35%);
+  background: var(--velo);
   font-size: var(--font-ui-medium);
 }
 body.becuadro .markdown-rendered th,
 body.becuadro .cm-table-widget th {
   padding: 10px 16px 8px;
-  border-bottom: 1px solid rgb(35 37 51 / 8%);
+  border-bottom: 1px solid color-mix(in srgb, var(--tinta) 8%, transparent);
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -746,7 +824,7 @@ body.becuadro .cm-table-widget td {
 }
 body.becuadro .markdown-rendered tr + tr td,
 body.becuadro .cm-table-widget tr + tr td {
-  border-top: 1px solid rgb(35 37 51 / 6%);
+  border-top: 1px solid color-mix(in srgb, var(--tinta) 6%, transparent);
 }
 /* La primera columna nombra la fila: va en tinta. */
 body.becuadro .markdown-rendered td:first-child,
@@ -763,8 +841,8 @@ body.becuadro .cm-table-widget td:not(:first-child) {
 .bq-variable {
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgb(118 86 63 / 10%);
-  color: #76563f;
+  background: color-mix(in srgb, var(--cafe) 10%, transparent);
+  color: var(--cafe);
   font-family: var(--font-monospace);
   font-size: 0.82em;
   font-weight: 500;
@@ -810,7 +888,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   height: 14px;
 }
 .bq-desplegar:hover {
-  background: rgb(35 37 51 / 8%);
+  background: color-mix(in srgb, var(--tinta) 8%, transparent);
   color: var(--text-normal);
 }
 .bq-desplegar.is-abierto svg {
@@ -833,10 +911,10 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   top: 0;
   bottom: 0;
   left: 21px;
-  border-left: 1px solid rgb(35 37 51 / 12%);
+  border-left: 1px solid color-mix(in srgb, var(--tinta) 12%, transparent);
 }
 .bq-lista-tarea:hover {
-  background: rgb(35 37 51 / 4%);
+  background: color-mix(in srgb, var(--tinta) 4%, transparent);
 }
 .bq-lista-tarea .bq-lista-titulo {
   flex: 1;
@@ -907,7 +985,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   top: 14px;
   bottom: 14px;
   left: 11px;
-  border-left: 1px solid rgb(35 37 51 / 12%);
+  border-left: 1px solid color-mix(in srgb, var(--tinta) 12%, transparent);
 }
 .bq-hecho {
   position: relative;
@@ -922,7 +1000,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   width: 23px;
   height: 23px;
   margin-top: 1px;
-  border: 1px solid rgb(35 37 51 / 12%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 12%, transparent);
   border-radius: 50%;
   background: var(--papel);
   color: var(--text-muted);
@@ -949,8 +1027,8 @@ body.becuadro .cm-table-widget td:not(:first-child) {
 }
 .bq-hecho.is-acuerdo .bq-hecho-marca {
   border-color: transparent;
-  background: rgb(176 132 67 / 16%);
-  color: #7a5a2c;
+  background: color-mix(in srgb, var(--ocre) 16%, transparent);
+  color: var(--ocre-texto);
 }
 .bq-hecho.is-despliegue .bq-hecho-marca {
   border-color: transparent;
@@ -983,7 +1061,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   max-width: 60%;
   padding: 2px 8px 2px 6px;
   border-radius: 6px;
-  background: rgb(35 37 51 / 5%);
+  background: color-mix(in srgb, var(--tinta) 5%, transparent);
   color: var(--text-muted);
   cursor: var(--cursor-link);
 }
@@ -993,7 +1071,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   white-space: nowrap;
 }
 .bq-hecho-nota:hover {
-  background: rgb(35 37 51 / 9%);
+  background: color-mix(in srgb, var(--tinta) 9%, transparent);
   color: var(--text-normal);
 }
 .bq-hecho-nota-icono {
@@ -1031,7 +1109,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   gap: 6px;
   height: 28px;
   padding: 0 10px;
-  border: 1px solid rgb(35 37 51 / 10%);
+  border: 1px solid color-mix(in srgb, var(--tinta) 10%, transparent);
   border-radius: 999px;
   background: transparent;
   box-shadow: none;
@@ -1040,7 +1118,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   cursor: var(--cursor);
 }
 .bq-filtro:hover {
-  background: rgb(35 37 51 / 5%);
+  background: color-mix(in srgb, var(--tinta) 5%, transparent);
 }
 .bq-filtro.is-activo {
   border-color: transparent;
@@ -1048,7 +1126,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   color: var(--papel);
 }
 .bq-filtro.is-activo .bq-cuenta {
-  color: rgb(245 244 240 / 60%);
+  color: color-mix(in srgb, var(--papel) 60%, transparent);
 }
 .bq-hecho.is-descarte .bq-hecho-marca {
   border-color: transparent;
@@ -1672,7 +1750,7 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   color: var(--text-muted);
 }
 
-/* Sprints: un calendario que baja semana por semana. Cada sprint es una franja de color y sus pitches van debajo, en el mismo tono. */
+/* Sprints: un calendario que baja semana por semana. Cada sprint es una franja de color y sus pitches van debajo, uno tras otro, en el mismo tono. */
 body.becuadro {
   --bq-sprint-1: #3a6db3;
   --bq-sprint-2: #a35b10;
@@ -1747,7 +1825,7 @@ body.becuadro .bq-cal-ir.is-hoy {
 .bq-cal-carga > span {
   display: block;
   height: 100%;
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) var(--pureza), var(--tinta));
 }
 .bq-cal-carga.is-pasada > span {
   background: var(--text-error);
@@ -1832,11 +1910,12 @@ body.becuadro .bq-cal-ir.is-hoy {
   background: inherit;
 }
 
-/* La cuadrícula acomoda sola las barras: cada una ocupa la primera fila libre en sus días. */
+/* Cada día tiene 24 partes (PARTES, en src/plan.ts), para que un pitch parta donde termina el anterior.
+   Si dos se cruzan por fechas puestas a mano, la cuadrícula baja el segundo a otra fila. */
 .bq-semana-barras {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(168, minmax(0, 1fr));
   grid-auto-flow: row dense;
   gap: 3px 0;
   padding: 32px 0 3px;
@@ -1853,13 +1932,14 @@ body.becuadro .bq-cal-ir.is-hoy {
 }
 /* La demo con QA: un bloque por pitch, de 20 minutos cada uno. Lleno, el pitch ya se cerró. */
 .bq-demo {
+  --linea: color-mix(in srgb, var(--c) var(--pureza), var(--tinta));
   position: relative;
   z-index: 1;
   display: grid;
   gap: 5px;
   margin: 2px 5px 0;
   padding: 6px 7px;
-  border: 1px solid var(--c);
+  border: 1px solid var(--linea);
   border-radius: 5px;
   background: var(--background-primary);
   color: var(--text-normal);
@@ -1879,7 +1959,7 @@ body.becuadro .bq-cal-ir.is-hoy {
 .bq-demo-icono {
   display: flex;
   flex: none;
-  color: var(--c);
+  color: var(--linea);
   --icon-size: 14px;
 }
 .bq-demo-bloques {
@@ -1890,18 +1970,18 @@ body.becuadro .bq-cal-ir.is-hoy {
 .bq-demo-bloque {
   width: 16px;
   height: 12px;
-  border: 1.5px solid var(--c);
+  border: 1.5px solid var(--linea);
   border-radius: 3px;
   cursor: var(--cursor-link);
 }
 .bq-demo-bloque.is-listo {
-  background: var(--c);
+  background: var(--linea);
 }
 .bq-demo-bloque.is-encima {
   background: color-mix(in srgb, var(--c) 45%, var(--background-primary));
 }
 .bq-demo-bloque.is-listo.is-encima {
-  background: color-mix(in srgb, var(--c) 75%, var(--text-normal));
+  background: color-mix(in srgb, var(--linea) 75%, var(--text-normal));
 }
 .bq-demo-tiempo {
   color: var(--text-muted);
@@ -1911,8 +1991,7 @@ body.becuadro .bq-cal-ir.is-hoy {
   outline: 2px solid var(--text-normal);
   outline-offset: 1px;
 }
-.bq-sprint,
-.bq-pitch {
+.bq-sprint {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1920,13 +1999,19 @@ body.becuadro .bq-cal-ir.is-hoy {
   padding: 0 8px;
   white-space: nowrap;
 }
-:is(.bq-sprint, .bq-pitch).empieza {
+.bq-sprint.empieza {
   margin-left: 4px;
+  padding-left: 14px;
+}
+.bq-sprint.termina {
+  margin-right: 4px;
+  padding-right: 14px;
+}
+:is(.bq-sprint, .bq-pitch).empieza {
   border-start-start-radius: 5px;
   border-end-start-radius: 5px;
 }
 :is(.bq-sprint, .bq-pitch).termina {
-  margin-right: 4px;
   border-start-end-radius: 5px;
   border-end-end-radius: 5px;
 }
@@ -1936,12 +2021,6 @@ body.becuadro .bq-cal-ir.is-hoy {
   height: 26px;
   background: var(--c);
   color: #f5f4f0;
-}
-:is(.bq-sprint, .bq-pitch).empieza {
-  padding-left: 14px;
-}
-:is(.bq-sprint, .bq-pitch).termina {
-  padding-right: 14px;
 }
 /* Los bordes de un sprint o de un pitch se toman para estirarlo. */
 .bq-borde {
@@ -2012,37 +2091,47 @@ body.becuadro .bq-cal-ir.is-hoy {
 }
 .bq-pitch {
   position: relative;
-  height: 24px;
-  background: color-mix(in srgb, var(--c) var(--tono, 20%), var(--background-primary));
+  container-type: inline-size;
+  min-width: 0;
+  margin-right: 2px; /* lo que separa un pitch del siguiente */
+  padding: 5px 7px 6px;
+  background: color-mix(in srgb, var(--c) var(--tono, var(--tono-pitch)), var(--background-primary));
   color: var(--text-normal);
   cursor: var(--cursor-link);
 }
-/* El atraso: la misma línea, en rojo desde que se pasó del plazo. */
+.bq-pitch.empieza {
+  margin-left: 2px;
+}
+.bq-pitch-arriba {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 18px;
+}
+/* El atraso: el mismo bloque, en rojo desde que se pasó del plazo. */
 .bq-pitch.is-atraso {
-  padding-right: calc(100% - var(--a-tiempo) + 8px);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--tono, 20%), var(--background-primary)) var(--a-tiempo), var(--bq-atraso) var(--a-tiempo));
+  padding-right: calc(100% - var(--a-tiempo) + 7px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--tono, var(--tono-pitch)), var(--background-primary)) var(--a-tiempo), var(--bq-atraso) var(--a-tiempo));
 }
 .bq-pitch.is-todo-atraso {
-  padding-right: 14px;
+  padding-right: 7px;
   color: #f5f4f0;
 }
 .bq-pitch.is-todo-atraso .bq-estado {
   filter: brightness(0) invert(1);
 }
-.bq-atraso {
+.bq-pitch > .bq-atraso {
+  position: absolute;
+  top: 5px;
+  right: 8px;
   color: #f5f4f0;
   font-size: var(--font-ui-smaller);
   font-weight: 600;
-}
-.bq-pitch.is-atraso > .bq-atraso {
-  position: absolute;
-  right: 14px;
-}
-.bq-pitch.is-todo-atraso > .bq-atraso {
-  position: relative;
-  right: 0;
-  flex: none;
-  margin-left: auto;
+  line-height: 18px;
+  white-space: nowrap;
 }
 .bq-pitch.is-atraso .bq-borde.is-fin::after {
   background: #f5f4f0;
@@ -2055,12 +2144,25 @@ body.becuadro .bq-cal-ir.is-hoy {
   --bq-atraso: #a3211f;
 }
 .bq-pitch-titulo {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  margin-top: 3px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: var(--font-ui-smaller);
   font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
-.bq-pitch .bq-tam {
-  margin-left: auto;
+/* Una S mide dos tercios de un día: el título usa más líneas y casi todo el ancho. */
+@container (max-width: 90px) {
+  .bq-pitch-titulo {
+    margin-inline: -3px;
+    -webkit-line-clamp: 8;
+    hyphens: auto;
+  }
 }
 .bq-tam {
   flex: none;

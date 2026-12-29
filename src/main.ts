@@ -150,21 +150,16 @@ export default class Becuadro extends Plugin {
     });
   }
 
-  // El papel de becuadro.cl: tema claro y Commissioner mientras el plugin esté activo.
+  // El papel de becuadro.cl, claro u oscuro según el tema de Obsidian, y Commissioner mientras el plugin esté activo.
   async vestir() {
-    const body = document.body;
-    const oscuro = body.hasClass("theme-dark");
-    // ponytail: cambia las clases del tema sin tocar los ajustes; si Obsidian vuelve a poner theme-dark, pasarlo a un ajuste.
-    body.removeClass("theme-dark");
-    body.addClass("theme-light", "becuadro");
+    document.body.addClass("becuadro");
     const ruta = this.app.vault.adapter.getResourcePath(`${this.manifest.dir}/fonts/commissioner.woff2`);
     const fuente = new FontFace("Commissioner", `url("${ruta}")`, { weight: "100 900" });
     document.fonts.add(fuente);
     fuente.load().catch(() => {}); // sin la fuente, cae a la del sistema
     this.register(() => {
       document.fonts.delete(fuente);
-      body.removeClass("becuadro");
-      if (oscuro) { body.removeClass("theme-light"); body.addClass("theme-dark"); }
+      document.body.removeClass("becuadro");
     });
   }
 

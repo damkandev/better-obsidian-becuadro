@@ -52,29 +52,92 @@ export function estirar(sprints: Sprint[], i: number, borde: "inicio" | "fin", d
   return nuevos;
 }
 
-// La parte de un rango de días que cae en la semana que parte ese lunes.
-export function tramo(desde: number, hasta: number, semana: number): Tramo | null {
-  const a = Math.max(desde, semana), b = Math.min(hasta, semana + 6);
-  return a > b ? null : { col: a - semana, ancho: b - a + 1, empieza: a === desde, termina: b === hasta };
+// Los pitches se miden en fracciones de día: 12,5 es la mitad de la jornada del día 12. El fin no se incluye.
+// Los sábados y domingos no se trabaja. Se redondea a 1/24 de día, que es también la cuadrícula del calendario.
+export const PARTES = 24;
+const calzar = (t: number) => Math.round(t * PARTES) / PARTES;
+const esFinde = (t: number) => (Math.floor(t) + 3) % 7 > 4;
+const habil = (t: number) => esFinde(t) ? lunes(Math.floor(t)) + 7 : t;
+export function avanzar(t: number, dias: number) {
+  let queda = calzar(dias);
+  while (queda > 0) {
+    t = habil(t);
+    const paso = Math.min(queda, Math.floor(t) + 1 - t);
+    t = calzar(t + paso);
+    queda = calzar(queda - paso);
+  }
+  return t;
+}
+// Los días de trabajo entre dos momentos. Negativo si van al revés.
+export function habiles(a: number, b: number): number {
+  if (b < a) return -habiles(b, a);
+  let n = 0;
+  for (let d = Math.floor(a); d < b; d++) if (!esFinde(d)) n += Math.min(b, d + 1) - Math.max(a, d);
+  return n;
+}
+export const ultimoDia = (hasta: number) => Math.ceil(hasta) - 1;
+
+// La parte de un rango que cae en la semana que parte ese lunes. Un pitch que sigue la otra semana se corta el viernes.
+export function tramo(desde: number, hasta: number, semana: number, soloHabiles = false): Tramo | null {
+  const a = Math.max(desde, semana);
+  const b = soloHabiles && hasta > semana + 7 && a < semana + 5 ? semana + 5 : Math.min(hasta, semana + 7);
+  return a >= b ? null : { col: a - semana, ancho: b - a, empieza: a === desde, termina: b === hasta };
 }
 
-// Dónde va un pitch. Manda su `ciclo`; si está vacío, valen los sprints donde se comprometieron sus tareas.
-// Parte en el primero de esos sprints y llega al cierre del último, salvo que la nota diga otra cosa en `inicio` y `fin`.
-// `cierre` es el día en que quedó listo: ahí termina, si no tiene `fin`. Si sigue abierto, llega por lo menos hasta hoy.
-// Todo lo que pasa de `plazo` es atraso. El plazo es el cierre del sprint, o antes si el pitch se propuso terminar antes.
-export type Fechas = { ciclo: string; registros: string[]; inicio: number | null; fin: number | null; cierre: number | null };
-export function ubicar(p: Fechas, sprints: Sprint[], hoy: number) {
+// Pone los pitches en fila: cada uno empieza donde termina el anterior y dura lo que dicen sus horas.
+// Los que están en curso van en paralelo: parten después de los listos, sin esperarse entre ellos, y los que faltan siguen después de todos.
+// Va en el sprint de su `ciclo` o, si está vacío, en los que se comprometieron sus tareas: parte en el primero y debe cerrar en el último.
+// Dentro de un sprint van primero los listos, después el que está en curso y al final los que faltan, en el orden de la vista.
+// Mandan los hechos: uno listo termina el día en que se cerró, uno en curso llega por lo menos hasta hoy y uno sin empezar no parte antes de hoy.
+// `inicio` y `fin` de la nota mandan sobre la cuenta, y corren a los que siguen. Lo que pasa de `plazo` es atraso.
+export type Fechas = { ciclo: string; registros: string[]; inicio: number | null; fin: number | null; cierre: number | null; empezado: boolean; horas: number };
+export type Lugar = { sprint: number; desde: number; hasta: number; plazo: number; atraso: number; normal: { inicio: number; fin: number } };
+export function enFila(pitches: Fechas[], sprints: Sprint[], hoy: number, porDia: number) {
   const indice = (n: string) => sprints.findIndex(s => s.nombre === n);
-  const propio = indice(p.ciclo);
-  const todos = [propio, ...p.registros.map(indice)].filter(i => i >= 0);
-  if (!todos.length) return null;
-  const sprint = propio >= 0 ? propio : Math.max(...todos);
-  // Lo que duraría sin tocarlo. Al devolver un borde a su lugar no hace falta guardar la fecha.
-  const normal = { inicio: sprints[Math.min(...todos)].desde, fin: sprints[sprint].hasta };
-  const listo = p.cierre !== null;
-  const plazo = listo ? normal.fin : Math.min(p.fin ?? normal.fin, normal.fin);
-  const hasta = listo ? p.fin ?? p.cierre! : Math.max(p.fin ?? normal.fin, hoy);
-  return { sprint, desde: Math.min(p.inicio ?? normal.inicio, hasta), hasta, plazo, atraso: Math.max(0, hasta - plazo), normal };
+  const finHoy = esFinde(hoy) ? lunes(hoy) + 5 : hoy + 1;
+  const fila = pitches.map((p, i) => {
+    const propio = indice(p.ciclo), todos = [propio, ...p.registros.map(indice)].filter(n => n >= 0);
+    return { p, i, primero: Math.min(...todos), sprint: propio >= 0 ? propio : Math.max(...todos), turno: p.cierre !== null ? 0 : p.empezado ? 1 : 2 };
+  }).sort((a, b) => a.turno - b.turno || (a.p.cierre ?? 0) - (b.p.cierre ?? 0));
+
+  const lugares: (Lugar | null)[] = pitches.map(() => null);
+  let t = -Infinity, cerrado = -Infinity; // hasta dónde llegan todos, y hasta dónde los listos
+  // Las horas que le quedan a cada sprint después del último pitch. Negativas si se pasa.
+  const libres = sprints.map((s, n) => {
+    t = Math.max(t, s.desde);
+    cerrado = Math.max(cerrado, s.desde);
+    const suyos = fila.filter(x => x.primero === n);
+    suyos.forEach(({ p, i, sprint }, k) => {
+      const parte = habil(p.cierre === null && !p.empezado ? Math.max(t, hoy) : cerrado);
+      let desde = p.inicio ?? parte, normal: number;
+      if (p.cierre !== null) {
+        // Los que se cerraron el mismo día se reparten ese tiempo según sus horas.
+        const juntos = suyos.slice(k).filter(x => x.p.cierre === p.cierre).reduce((h, x) => h + x.p.horas, 0);
+        const dias = habiles(desde, p.cierre + 1);
+        normal = dias > 0 ? avanzar(desde, dias * p.horas / juntos) : p.cierre + 1;
+      } else normal = Math.max(avanzar(desde, p.horas / porDia), p.empezado ? finHoy : 0);
+      const hasta = p.fin === null ? normal : p.cierre !== null ? p.fin + 1 : Math.max(p.fin + 1, finHoy);
+      if (desde >= hasta) desde = hasta - 1;
+      const cierra = sprints[sprint].hasta + 1;
+      const plazo = p.cierre === null && p.fin !== null ? Math.min(p.fin + 1, cierra) : cierra;
+      lugares[i] = { sprint, desde, hasta, plazo, atraso: Math.max(0, Math.ceil(hasta - plazo)), normal: { inicio: Math.floor(parte), fin: ultimoDia(normal) } };
+      t = Math.max(t, hasta);
+      if (p.cierre !== null) cerrado = Math.max(cerrado, hasta);
+    });
+    return habiles(Math.max(t, hoy <= s.hasta ? hoy : t), s.hasta + 1) * porDia;
+  });
+  return { lugares, libres };
+}
+
+// Los pitches que coinciden en el tiempo van uno bajo el otro: cada uno toma el primer carril libre, por orden de inicio.
+export function carriles(barras: { desde: number; hasta: number }[]): number[] {
+  const fines: number[] = [], carril: number[] = [];
+  for (const [i, b] of [...barras.entries()].sort((x, y) => x[1].desde - y[1].desde)) {
+    const libre = fines.findIndex(f => f <= b.desde);
+    carril[i] = libre < 0 ? fines.length : libre;
+    fines[carril[i]] = b.hasta;
+  }
+  return carril;
 }
 
 // La demo interna, con QA, va antes de mostrar el sprint afuera: el jueves de la última semana, si no se elige otro día.
@@ -103,17 +166,15 @@ function enTallas(horas: number, tallas: Tallas) {
   }
   return { texto: partes.join(", ").replace(/, ([^,]*)$/, " y $1"), cuantos };
 }
-// Lo que queda de un sprint, dicho en tallas y no en horas.
-export function espacio(usadas: number, capacidad: number, tallas: Tallas) {
-  const libre = capacidad - usadas;
+// Las horas que quedan de un sprint, dichas en tallas.
+export function espacio(libre: number, tallas: Tallas, ocupado: boolean) {
   if (libre < 0) return `Se pasa por ${enTallas(Math.max(-libre, tallas.S), tallas).texto}`;
   if (libre < tallas.S) return "Completo";
   const { texto, cuantos } = enTallas(libre, tallas);
-  return `${cuantos > 1 ? "Caben" : "Cabe"} ${texto}${usadas ? " más" : ""}`;
+  return `${cuantos > 1 ? "Caben" : "Cabe"} ${texto}${ocupado ? " más" : ""}`;
 }
 // Lo mismo, dicho mientras se arrastra un pitch: cómo quedaría el sprint si se suelta ahí.
-export function alSoltar(usadas: number, capacidad: number, tallas: Tallas) {
-  const libre = capacidad - usadas;
+export function alSoltar(libre: number, tallas: Tallas) {
   if (libre < 0) return `No cabe: se pasa por ${enTallas(Math.max(-libre, tallas.S), tallas).texto}`;
   return libre < tallas.S ? "Cabe justo" : `Cabe y queda para ${enTallas(libre, tallas).texto}`;
 }

@@ -4,6 +4,7 @@ import { lectura } from "./variables";
 
 // Ícono de cada propiedad, en la columna de la clave.
 const CLAVES: Record<string, string> = {
+  id: "hash",
   estado: "circle-dashed",
   prioridad: "signal-high",
   "tamaño": "ruler",

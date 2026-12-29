@@ -1,7 +1,7 @@
 import { BasesView, Keymap, Menu, QueryController, TAbstractFile, TFile, debounce, setIcon } from "obsidian";
 import { desde as llegoA } from "./historial";
-import { abrirAlLado, frontmatter, iconoEstado, iconoPrioridad, rango, tareasPorPitch, texto as aTexto } from "./lista";
-import { DEMO, LARGO, aDia, aFecha, alSoltar, armarSprints, conDia, corta, demoNormal, diaDe, diaDemo, duracion, espacio, estirar, largo, largosDe, leerTallas, lunes, numero, tramo, ubicar, type Sprint, type Fechas, type Tallas } from "./plan";
+import { abrirAlLado, enCurso, frontmatter, iconoEstado, iconoPrioridad, rango, tareasPorPitch, texto as aTexto } from "./lista";
+import { DEMO, LARGO, PARTES, aDia, aFecha, alSoltar, armarSprints, carriles, conDia, corta, demoNormal, diaDe, diaDemo, duracion, enFila, espacio, estirar, habiles, largo, largosDe, leerTallas, lunes, numero, tramo, ultimoDia, type Fechas, type Lugar, type Sprint, type Tallas } from "./plan";
 
 export const SPRINTS = "becuadro-sprints";
 const CATALOGO = "operacion/opciones.md"; // `ciclos`: los nombres de los sprints, en orden
@@ -10,29 +10,30 @@ const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const COLORES = 4; // --bq-sprint-1 a 4, en styles.css
 
 // Valores de partida. Cada equipo pone los suyos en las opciones de la vista; en pantalla solo se habla de tallas.
-const CAPACIDAD = "80", TALLAS = "8, 16, 40";
+const POR_DIA = "8", TALLAS = "8, 16, 40";
 export const opcionesSprints = () => [
   { type: "text" as const, key: "inicio", displayName: "Inicio del primer sprint", placeholder: "AAAA-MM-DD" },
-  { type: "text" as const, key: "capacidad", displayName: "Horas por sprint", default: CAPACIDAD },
+  { type: "text" as const, key: "por_dia", displayName: "Horas de trabajo al día, entre todos", default: POR_DIA },
   { type: "text" as const, key: "tallas", displayName: "Horas de S, M y L", default: TALLAS },
 ];
 
-type Barra = { nota: TFile; cierre: number | null } & NonNullable<ReturnType<typeof ubicar>>;
+type Barra = { nota: TFile; cierre: number | null; carril: number } & Lugar;
 type Ficha = Fechas & { nota: TFile; listo: boolean };
 type Borde = "inicio" | "fin";
 type Reunion = { nota: TFile; dia: number; nombre: string };
 
-// Los sprints como un calendario que baja semana por semana: cada sprint es una franja de color y sus pitches van debajo.
+// Los sprints como un calendario que baja semana por semana: cada sprint es una franja de color y sus pitches van debajo, en fila. Los que se trabajan a la vez, uno bajo el otro.
 export class Sprints extends BasesView {
   type = SPRINTS;
   private vuelta = 0;
   private sprints: Sprint[] = [];
   private fichas: Ficha[] = []; // lo leído de cada pitch; con los sprints, da las barras
   private barras: Barra[] = [];
+  private libres: number[] = []; // las horas que le quedan a cada sprint
   private demos: Record<string, number> = {}; // los días de demo elegidos a mano, por sprint
   private estirando = false;
   private resaltado?: string; // la nota del pitch bajo el cursor
-  private capacidad = 0;
+  private porDia = 0;
   private tallas: Tallas = { S: 0, M: 0, L: 0 };
   private arrastrado: TFile | null = null;
   private recien = ""; // pitch recién movido: su barra entra con animación
@@ -40,7 +41,9 @@ export class Sprints extends BasesView {
 
   constructor(controller: QueryController, private contenedor: HTMLElement) {
     super(controller);
+    this.register(() => { this.vuelta++; contenedor.removeClass("bq-sprints"); });
     const redibujar = debounce(() => this.onDataUpdated(), 200, true);
+    this.register(() => redibujar.cancel()); // si no, dibuja encima de la vista que sigue
     const importa = (a: TAbstractFile) => a.path === CATALOGO || a.path.startsWith(REUNIONES);
     this.registerEvent(this.app.metadataCache.on("changed", (archivo, _datos, cache) => {
       if (importa(archivo) || cache.frontmatter?.tipo === "tarea") redibujar();
@@ -61,7 +64,7 @@ export class Sprints extends BasesView {
     const catalogo = this.app.vault.getFileByPath(CATALOGO);
     const ciclos: string[] = [catalogo ? frontmatter(this.app, catalogo).ciclos ?? [] : []].flat().map(aTexto);
     const inicio = aDia(this.config.get("inicio"));
-    this.capacidad = Number(this.config.get("capacidad")) || Number(CAPACIDAD);
+    this.porDia = Number(this.config.get("por_dia")) || Number(POR_DIA);
     this.tallas = leerTallas(this.config.get("tallas")) ?? leerTallas(TALLAS)!;
     if (!ciclos.length || inicio === null) return this.pedir(ciclos);
 
@@ -70,7 +73,7 @@ export class Sprints extends BasesView {
       const fm = frontmatter(this.app, f);
       return fm.tipo === "pitch" && rango(aTexto(fm.estado)) < 3; // los deprecados no ocupan un sprint
     });
-    // En el orden de la vista, que se elige en «Ordenar».
+    // En el orden de la vista, que se elige en «Ordenar»: así quedan en la fila.
     const fichas = await Promise.all(pitches.map(async (nota): Promise<Ficha> => {
       const fm = frontmatter(this.app, nota);
       const listo = rango(aTexto(fm.estado)) === 2;
@@ -79,7 +82,7 @@ export class Sprints extends BasesView {
         return Array.isArray(h) ? h.filter(r => r && !r.retirado).map(r => aTexto(r.sprint)) : [];
       });
       return {
-        nota, listo, registros, ciclo: aTexto(fm.ciclo), inicio: aDia(fm.inicio), fin: aDia(fm.fin),
+        nota, listo, registros, empezado: enCurso(aTexto(fm.estado)), horas: this.horas(nota) || this.tallas.S, ciclo: aTexto(fm.ciclo), inicio: aDia(fm.inicio), fin: aDia(fm.fin),
         cierre: listo ? diaDe(await llegoA(this.app, nota, aTexto(fm.estado))) : null,
       };
     }));
@@ -99,12 +102,15 @@ export class Sprints extends BasesView {
     const hoy = diaDe(new Date());
     this.barras = [];
     const sueltos: TFile[] = [];
-    for (const f of this.fichas) {
-      const lugar = ubicar(f, this.sprints, hoy);
-      if (lugar) this.barras.push({ nota: f.nota, cierre: f.cierre, ...lugar });
+    const { lugares, libres } = enFila(this.fichas, this.sprints, hoy, this.porDia);
+    this.libres = libres;
+    for (const [i, f] of this.fichas.entries()) {
+      const lugar = lugares[i];
+      if (lugar) this.barras.push({ nota: f.nota, cierre: f.cierre, carril: 0, ...lugar });
       else if (!f.listo) sueltos.push(f.nota);
     }
     this.barras.sort((a, b) => a.desde - b.desde);
+    carriles(this.barras).forEach((c, i) => { this.barras[i].carril = c; });
     this.dibujar(sueltos, this.reuniones(), hoy);
   }
 
@@ -144,7 +150,7 @@ export class Sprints extends BasesView {
 
     const desde = Math.min(this.sprints[0].desde, ...this.barras.map(b => b.desde));
     // Una semana de más al final, para poder estirar el último sprint.
-    const hasta = Math.max(this.sprints[this.sprints.length - 1].hasta + 7, ...this.barras.map(b => b.hasta));
+    const hasta = Math.max(this.sprints[this.sprints.length - 1].hasta + 7, ...this.barras.map(b => ultimoDia(b.hasta)));
     for (let semana = lunes(desde); semana <= hasta; semana += 7) this.semana(cal, semana, semana === lunes(desde), reuniones, hoy);
     this.bandeja(marco, sueltos);
 
@@ -179,10 +185,9 @@ export class Sprints extends BasesView {
       const boton = padre.createEl("button", { cls: "bq-cal-ir", attr: { "data-sprint": i, "aria-label": `${corta(s.desde)} al ${corta(s.hasta)} · ${this.estado(i)}` } });
       this.pintar(boton, i);
       boton.createSpan({ text: s.nombre });
-      const usadas = this.usadas(i);
       const medida = boton.createSpan("bq-cal-carga");
-      medida.toggleClass("is-pasada", usadas > this.capacidad);
-      medida.createSpan().style.width = `${Math.min(100, (usadas / this.capacidad) * 100)}%`;
+      medida.toggleClass("is-pasada", this.libres[i] < 0);
+      medida.createSpan().style.width = `${Math.min(100, (1 - this.libres[i] / this.total(i)) * 100)}%`;
       boton.addEventListener("click", () => this.irA(s.desde));
       this.recibir(boton, () => i);
     });
@@ -280,8 +285,8 @@ export class Sprints extends BasesView {
   bordePitch(barra: HTMLElement, b: Barra, cual: Borde) {
     const base = this.fichas;
     let elegido = 0;
-    this.borde(barra, b.nota.path, cual, "este pitch", cual === "fin" ? b.hasta : b.desde, dia => {
-      elegido = cual === "fin" ? Math.max(dia, b.desde) : Math.min(dia, b.hasta);
+    this.borde(barra, b.nota.path, cual, "este pitch", cual === "fin" ? ultimoDia(b.hasta) : Math.floor(b.desde), dia => {
+      elegido = cual === "fin" ? Math.max(dia, Math.floor(b.desde)) : Math.min(dia, ultimoDia(b.hasta));
       this.fichas = base.map(f => f.nota === b.nota ? { ...f, [cual]: elegido } : f);
     }, () => {
       // Se escribe en la nota y Bases avisa cuando la vuelve a leer. En su lugar de siempre, no hace falta la fecha.
@@ -311,17 +316,17 @@ export class Sprints extends BasesView {
     }
 
     const barras = el.createDiv("bq-semana-barras");
-    const poner = (cls: string, desde: number, hasta: number, donde = barras) => {
-      const t = tramo(desde, hasta, semana);
+    const poner = (cls: string, desde: number, hasta: number, soloHabiles = false) => {
+      const t = tramo(desde, hasta, semana, soloHabiles);
       if (!t) return null;
-      const item = donde.createDiv(cls);
-      item.style.gridColumn = `${t.col + 1} / span ${t.ancho}`;
+      const item = barras.createDiv(cls);
+      item.style.gridColumn = `${Math.round(t.col * PARTES) + 1} / span ${Math.max(1, Math.round(t.ancho * PARTES))}`;
       item.toggleClass("empieza", t.empieza);
       item.toggleClass("termina", t.termina);
       return { item, ...t };
     };
     this.sprints.forEach((s, i) => {
-      const t = poner("bq-sprint", s.desde, s.hasta);
+      const t = poner("bq-sprint", s.desde, s.hasta + 1);
       if (!t) return;
       this.pintar(t.item, i);
       t.item.createSpan({ cls: "bq-sprint-nombre", text: s.nombre });
@@ -336,20 +341,24 @@ export class Sprints extends BasesView {
       }
       if (t.termina) this.bordeSprint(t.item, i, "fin");
     });
+    // Solo ocupan una fila los carriles que se usan esta semana.
+    const usados = [...new Set(this.barras.filter(b => tramo(b.desde, b.hasta, semana, true)).map(b => b.carril))].sort((a, b) => a - b);
     for (const b of this.barras) {
-      const t = poner("bq-pitch", b.desde, b.hasta);
+      const t = poner("bq-pitch", b.desde, b.hasta, true);
       if (!t) continue;
+      t.item.style.gridRow = String(usados.indexOf(b.carril) + 2);
       const tarde = `${b.atraso} ${b.atraso === 1 ? "día" : "días"} de atraso`;
       this.pintar(t.item, b.sprint);
       t.item.dataset.nota = b.nota.path;
       t.item.toggleClass("is-encima", b.nota.path === this.resaltado);
       t.item.toggleClass("bq-entra", b.nota.path === this.recien);
-      this.pitch(t.item, b.nota, `${b.nota.basename} · ${this.sprints[b.sprint].nombre} · ${corta(b.desde)} al ${corta(b.hasta)}${b.atraso ? ` · ${tarde}` : ""}`);
-      t.item.createSpan("bq-estado").innerHTML = iconoEstado(aTexto(frontmatter(this.app, b.nota).estado));
-      t.item.createSpan({ cls: "bq-pitch-titulo", text: b.nota.basename });
+      this.pitch(t.item, b.nota, `${b.nota.basename} · ${this.sprints[b.sprint].nombre} · ${corta(Math.floor(b.desde))} al ${corta(ultimoDia(b.hasta))}${b.atraso ? ` · ${tarde}` : ""}`);
+      const arriba = t.item.createDiv("bq-pitch-arriba");
+      arriba.createSpan("bq-estado").innerHTML = iconoEstado(aTexto(frontmatter(this.app, b.nota).estado));
+      t.item.createDiv({ cls: "bq-pitch-titulo", text: b.nota.basename, attr: { lang: "es" } });
       // La misma línea, en rojo desde el día en que se pasó del plazo. Los días van donde termina.
-      const sano = Math.min(t.ancho, Math.max(0, b.plazo + 1 - semana - t.col));
-      if (sano) this.talla(t.item, b.nota);
+      const sano = Math.min(t.ancho, Math.max(0, b.plazo - semana - t.col));
+      if (sano) this.talla(arriba, b.nota);
       if (sano < t.ancho) {
         const parte = `${(sano / t.ancho) * 100}%`;
         t.item.addClass("is-atraso");
@@ -364,10 +373,11 @@ export class Sprints extends BasesView {
     const citas = el.createDiv("bq-semana-citas");
     this.sprints.forEach((_, i) => this.demo(citas, i, semana, hoy));
     for (const r of reuniones) {
-      const t = poner("bq-reunion", r.dia, r.dia, citas);
-      if (!t) continue;
-      t.item.createSpan({ text: r.nombre });
-      this.abrible(t.item, r.nota, r.nombre);
+      if (r.dia < semana || r.dia > semana + 6) continue;
+      const item = citas.createDiv("bq-reunion");
+      item.style.gridColumn = String(r.dia - semana + 1);
+      item.createSpan({ text: r.nombre });
+      this.abrible(item, r.nota, r.nombre);
     }
     if (hoy >= semana && hoy < semana + 7) el.createDiv({ cls: "bq-ahora", attr: { "data-dia": hoy } });
     this.recibir(el, evt => this.sprintDe(this.diaEn(evt.clientX, evt.clientY)));
@@ -437,7 +447,7 @@ export class Sprints extends BasesView {
 
   talla(padre: HTMLElement, nota: TFile) {
     const t = aTexto(frontmatter(this.app, nota)["tamaño"]).toUpperCase();
-    padre.createSpan({ cls: "bq-tam", text: t || "?", attr: { "aria-label": t ? `Tamaño ${t}` : "Sin tamaño: no cuenta para ver si cabe" } });
+    padre.createSpan({ cls: "bq-tam", text: t || "?", attr: { "aria-label": t ? `Tamaño ${t}` : "Sin tamaño: se cuenta como S" } });
   }
 
   // Lo que hacen todas las fichas y barras: clic o Enter abren la nota al lado.
@@ -495,7 +505,7 @@ export class Sprints extends BasesView {
     this.apuntado = sprint;
     this.contenedor.querySelectorAll<HTMLElement>("[data-sprint]").forEach(el => {
       el.toggleClass("is-destino", Number(el.dataset.sprint) === sprint);
-      el.toggleClass("no-cabe", Number(el.dataset.sprint) === sprint && !!this.arrastrado && !this.cabe(this.arrastrado, sprint));
+      el.toggleClass("no-cabe", Number(el.dataset.sprint) === sprint && !!this.arrastrado && this.libreCon(this.arrastrado, sprint) < 0);
     });
     this.contenedor.querySelectorAll<HTMLElement>("[data-espacio]").forEach(el => {
       const i = Number(el.dataset.espacio);
@@ -533,24 +543,27 @@ export class Sprints extends BasesView {
   horas(nota: TFile) {
     return this.tallas[aTexto(frontmatter(this.app, nota)["tamaño"]).toUpperCase()] ?? 0;
   }
-  // ponytail: cuenta solo pitches. Las tareas sueltas casi nunca tienen tamaño; sumarlas cuando lo tengan.
-  usadas(sprint: number, sin?: TFile) {
-    return this.barras.filter(b => b.sprint === sprint && b.nota !== sin).reduce((n, b) => n + this.horas(b.nota), 0);
+  total(sprint: number) {
+    return habiles(this.sprints[sprint].desde, this.sprints[sprint].hasta + 1) * this.porDia;
   }
-  cabe(nota: TFile, sprint: number) {
-    return this.usadas(sprint, nota) + this.horas(nota) <= this.capacidad;
+  // Las horas que quedarían en el sprint con este pitch: se arma la fila como si ya estuviera ahí.
+  // ponytail: cuenta solo pitches. Las tareas sueltas casi nunca tienen tamaño; sumarlas cuando lo tengan.
+  libreCon(nota: TFile, sprint: number) {
+    if (this.barras.some(b => b.nota === nota && b.sprint === sprint)) return this.libres[sprint];
+    const fichas = this.fichas.map(f => f.nota === nota ? { ...f, ciclo: this.sprints[sprint].nombre, inicio: null, fin: null } : f);
+    return enFila(fichas, this.sprints, diaDe(new Date()), this.porDia).libres[sprint];
   }
   // Un sprint que terminó ya no tiene espacio que ofrecer.
   termino(sprint: number) {
     return this.sprints[sprint].hasta < diaDe(new Date());
   }
   estado(sprint: number) {
-    return this.termino(sprint) ? "Terminado" : espacio(this.usadas(sprint), this.capacidad, this.tallas);
+    return this.termino(sprint) ? "Terminado" : espacio(this.libres[sprint], this.tallas, this.barras.some(b => b.sprint === sprint));
   }
   // Cómo quedaría el sprint con este pitch.
   veredicto(nota: TFile, sprint: number) {
     if (this.termino(sprint)) return "Terminado";
     if (!this.horas(nota)) return "Falta el tamaño del pitch";
-    return alSoltar(this.usadas(sprint, nota) + this.horas(nota), this.capacidad, this.tallas);
+    return alSoltar(this.libreCon(nota, sprint), this.tallas);
   }
 }

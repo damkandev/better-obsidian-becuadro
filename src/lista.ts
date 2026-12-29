@@ -42,6 +42,7 @@ export const rango = (estado: string) => {
   const v = ESTADOS[estado.toLowerCase()] ?? 0;
   return v > 0 && v < 1 ? 0 : v === 1 ? 2 : v === -2 ? 3 : 1;
 };
+export const enCurso = (estado: string) => { const v = ESTADOS[estado.toLowerCase()] ?? 0; return v >= 0.5 && v < 1; };
 export async function abrirAlLado(app: App, archivo: TFile, desde: HTMLElement) {
   const ws = app.workspace;
   let origen: WorkspaceLeaf | null = null;
@@ -126,8 +127,10 @@ export class Lista extends BasesView {
 
   constructor(controller: QueryController, private contenedor: HTMLElement) {
     super(controller);
+    this.register(() => contenedor.removeClass("bq-lista"));
     // Bases solo redibuja cuando cambian los pitches; las tareas desplegadas también deben seguir al día.
     const redibujar = debounce(() => this.onDataUpdated(), 150, true);
+    this.register(() => redibujar.cancel()); // si no, dibuja encima de la vista que sigue
     this.registerEvent(this.app.metadataCache.on("changed", (_archivo, _datos, cache) => {
       if (cache.frontmatter?.tipo === "tarea" && desplegados.size) redibujar();
     }));
@@ -149,7 +152,7 @@ export class Lista extends BasesView {
     for (const p of columnas) cabeza.createDiv({ cls: `bq-col bq-col-${this.tipo(p)}`, text: titulo(this.config.getDisplayName(p)) });
     if (conAvance) cabeza.createDiv({ cls: "bq-col bq-col-avance", text: "Avance" });
 
-    for (const grupo of this.data.groupedData) {
+    for (const grupo of this.grupos()) {
       if (grupo.hasKey()) {
         const valor = texto(grupo.key?.toString());
         const cab = el.createDiv("bq-lista-grupo");
@@ -164,6 +167,16 @@ export class Lista extends BasesView {
       }
     }
     this.recien = null;
+  }
+
+  // Bases ordena los grupos por letra. Si la propiedad tiene opciones, van en ese orden: backlog, shaping, betting table, building…
+  private grupos() {
+    const { property = "", direction } = (this.config as any).groupBy ?? {};
+    const pitch = this.data.data.some(e => this.fm(e.file).tipo === "pitch");
+    const opciones = OPCIONES[property.replace(/^note\./, "")]?.(pitch).map(o => o.toLowerCase());
+    if (!opciones) return this.data.groupedData;
+    const lugar = (g: { key?: unknown }) => { const i = opciones.indexOf(texto(g.key?.toString()).toLowerCase()); return i < 0 ? opciones.length : i; };
+    return [...this.data.groupedData].sort((x, y) => (lugar(x) - lugar(y)) * (direction === "DESC" ? -1 : 1));
   }
 
   // Las tareas del pitch, sangradas bajo su fila: estado editable, título y encargado.
@@ -222,6 +235,7 @@ export class Lista extends BasesView {
       });
     }
     if (fm.estado) this.editable(nombre.createSpan("bq-estado"), entrada.file, "estado", pitch).innerHTML = iconoEstado(texto(fm.estado));
+    if (fm.id) nombre.createSpan({ cls: "bq-lista-id", text: texto(fm.id) });
     nombre.createSpan({ cls: "bq-lista-titulo", text: entrada.file.basename });
     if (pitch && pendientes.get(entrada.file.path) === "nueva") nombre.createSpan({ cls: "bq-lista-borrador", text: "Borrador" });
     if (subtitulo) nombre.createSpan({ cls: "bq-lista-sub", text: texto(fm.problema) });

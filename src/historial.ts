@@ -49,8 +49,11 @@ export class Historial extends BasesView {
 
   constructor(controller: QueryController, private contenedor: HTMLElement) {
     super(controller);
+    // Bases reusa el contenedor en la vista que sigue: si queda la clase, el ancho del Historial angosta a las demás.
+    this.register(() => { this.vuelta++; contenedor.removeClass("bq-historial"); });
     // Bases solo avisa cuando cambian los pitches; un Log de tarea nuevo también debe aparecer.
     const redibujar = debounce(() => this.onDataUpdated(), 300, true);
+    this.register(() => redibujar.cancel()); // si no, dibuja encima de la vista que sigue
     this.registerEvent(this.app.metadataCache.on("changed", (_archivo, _datos, cache) => {
       if (cache.frontmatter?.tipo === "tarea") redibujar();
     }));
@@ -90,7 +93,8 @@ export class Historial extends BasesView {
       hechos.push({ fecha: await desde(this.app, nota, aTexto(fm.estado)), quien, texto, nota, orden: 1e6, tipo, estado });
     }));
     if (vuelta !== this.vuelta) return; // llegó otra actualización mientras se leían las notas
-    hechos.sort((x, y) => y.fecha.getTime() - x.fecha.getTime() || y.orden - x.orden);
+    // Los de git llegan en cualquier orden: a igual fecha, por nota, para que la lista no baile entre una apertura y otra.
+    hechos.sort((x, y) => y.fecha.getTime() - x.fecha.getTime() || y.orden - x.orden || x.nota.path.localeCompare(y.nota.path));
     this.dibujar(hechos);
   }
 
