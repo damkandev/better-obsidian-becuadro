@@ -1409,6 +1409,12 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   margin-left: 8px;
 }
 
+/* Cuánto se tiñe un fragmento o su número: registrada, para que se pueda animar. */
+@property --bq-fuerza {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 20%;
+}
 .bq-llego {
   display: block;
   margin-top: 4px;
@@ -1416,6 +1422,380 @@ body.becuadro .cm-table-widget td:not(:first-child) {
   text-decoration: underline;
   cursor: pointer;
 }
+/* Contraste de un pitch con sus fuentes: fragmentos destacados, ficha al pasar el cursor y barra con los números. */
+body.becuadro {
+  --bq-no: #b3404a;
+  --bq-parte: #4a72a8;
+  --bq-si: #3f7d5c;
+}
+body.becuadro.theme-dark {
+  --bq-no: #f08b93;
+  --bq-parte: #8fb3e6;
+  --bq-si: #83c9a3;
+}
+[class*="bq-contraste"].is-no {
+  --tono: var(--bq-no);
+}
+[class*="bq-contraste"].is-parte {
+  --tono: var(--bq-parte);
+}
+[class*="bq-contraste"].is-resuelto {
+  --tono: var(--text-muted);
+}
+[class*="bq-contraste"].is-si {
+  --tono: var(--bq-si);
+}
+.bq-contraste {
+  --tinte: color-mix(in srgb, var(--tono) var(--bq-fuerza), transparent);
+  border-radius: 3px;
+  background: linear-gradient(var(--tinte), var(--tinte)) no-repeat 0 0 / 100% 100%;
+  box-shadow: 0 1px 0 var(--tono);
+}
+.bq-contraste-ficha {
+  position: fixed;
+  z-index: var(--layer-popover);
+  visibility: hidden;
+  width: min(440px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-m);
+  background: var(--background-primary);
+  box-shadow: 0 8px 28px var(--sombra);
+  font-size: var(--font-ui-medium);
+  line-height: 1.45;
+  user-select: text;
+}
+.bq-contraste-ficha-cuerpo {
+  min-height: 0;
+  overflow-wrap: anywhere;
+  padding: 14px 16px;
+  overflow: auto;
+}
+.bq-contraste-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 8px;
+}
+.bq-contraste-ficha .bq-contraste-acciones {
+  padding: 10px 16px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.bq-contraste-pensando {
+  color: var(--text-muted);
+}
+.bq-contraste-acciones.is-pensando {
+  flex-flow: column nowrap; /* con wrap, un nombre largo ensancha la columna */
+}
+.bq-contraste-acciones.is-pensando > button {
+  align-self: flex-start;
+}
+.bq-contraste-actividad {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.bq-contraste-acciones .bq-adjuntos {
+  min-width: 0;
+  align-items: center;
+  margin: 0;
+}
+/* La ficha de varios puntos. */
+.bq-contraste-titulo-varios {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.bq-contraste-varios-fila {
+  padding: 8px 0;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.bq-contraste-varios-fila > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.bq-contraste-varios-fila > label > input {
+  flex: none;
+  margin: 3px 0 0;
+}
+.bq-contraste-varios-fila > :not(label) {
+  margin-left: 24px;
+}
+.bq-contraste-varios-fila summary {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}
+/* El resumen ya dice qué conserva. */
+.bq-contraste-varios-fila .bq-contraste-propuesta-titulo {
+  display: none;
+}
+.bq-contraste-varios-fila .bq-contraste-propuesta {
+  margin-top: 6px;
+}
+.bq-contraste-varios-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bq-contraste-varios-botones:empty {
+  display: none;
+}
+.bq-contraste-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+.bq-contraste-mas {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+.bq-contraste-propuesta {
+  margin: 12px 0 4px;
+}
+.bq-contraste-propuesta-titulo {
+  font-weight: 600;
+}
+.bq-contraste-cambio {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+.bq-contraste-cambio > * {
+  padding: 6px 9px;
+  border-radius: var(--radius-s);
+  text-decoration: none;
+}
+.bq-contraste-cambio del {
+  background: color-mix(in srgb, var(--bq-no) 14%, transparent);
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.bq-contraste-cambio ins {
+  background: color-mix(in srgb, var(--bq-si) 18%, transparent);
+}
+.bq-contraste-veredicto {
+  margin-bottom: 4px;
+  color: var(--tono);
+  font-weight: 700;
+}
+.bq-contraste-titulo {
+  margin-top: 12px;
+  font-weight: 600;
+}
+.bq-contraste-cita {
+  margin-top: 6px;
+  padding: 9px 11px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+}
+.bq-contraste-pie {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.bq-contraste-pie button {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-accent);
+  font-size: inherit;
+  text-align: left;
+  text-decoration: underline;
+  white-space: normal;
+  cursor: pointer;
+}
+.bq-contraste-duda {
+  color: var(--bq-no);
+}
+.bq-contraste-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-primary-alt);
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+.bq-contraste-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.bq-contraste-grupo > span {
+  margin-right: 4px;
+}
+.bq-contraste-numero.bq-contraste-numero {
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--tono) var(--bq-fuerza), transparent);
+  box-shadow: none;
+  color: var(--tono);
+  font-size: var(--font-ui-smaller);
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+/* Ya tiene una propuesta y espera la aprobación. */
+.bq-contraste-numero.is-propuesto {
+  box-shadow: inset 0 0 0 1.5px var(--tono);
+}
+.bq-contraste-numero.is-cambiado {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.bq-contraste-barra .bq-contraste-hacer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-small);
+}
+.bq-contraste-hacer svg {
+  width: 14px;
+  height: 14px;
+}
+/* Movimiento del contraste. */
+.mod-cta.is-listo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-contraste,
+  .bq-contraste-numero {
+    transition: --bq-fuerza 180ms ease-out, transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 180ms ease-out;
+  }
+  .bq-contraste-numero:is(button):hover {
+    transform: translateY(-1px);
+  }
+  .bq-contraste-numero:is(button):active,
+  .bq-contraste-ficha button:active,
+  .bq-contraste-hacer:active {
+    transform: scale(0.96);
+  }
+  .bq-contraste-ficha button,
+  .bq-contraste-hacer {
+    transition: background-color 120ms ease-out, transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Al llegar el contraste, cada fragmento se pinta de izquierda a derecha, como con destacador, junto con su número. */
+  .bq-contraste.is-entrando {
+    animation: bq-contraste-pinta 460ms calc(var(--i) * 60ms) cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+  .bq-contraste-numero.is-entrando {
+    animation: bq-entra 260ms calc(var(--i) * 60ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes bq-contraste-pinta {
+    from { background-size: 0% 100%; box-shadow: 0 1px 0 transparent; }
+  }
+
+  /* La ficha sale del fragmento y vuelve a él. */
+  .bq-contraste-ficha.is-abriendo {
+    animation: bq-contraste-abre 190ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .bq-contraste-ficha.is-cerrando {
+    pointer-events: none;
+    animation: bq-contraste-cierra 120ms ease-in both;
+  }
+  @keyframes bq-contraste-abre {
+    from { opacity: 0; transform: translateY(var(--desde)) scale(0.98); }
+  }
+  @keyframes bq-contraste-cierra {
+    to { opacity: 0; transform: translateY(calc(var(--desde) / 2)) scale(0.99); }
+  }
+
+  /* Mientras Claude piensa: el texto brilla, el número late y la balanza se mece. */
+  .bq-contraste-pensando {
+    background: linear-gradient(90deg, var(--text-faint) 0%, var(--text-normal) 45%, var(--text-faint) 90%);
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: bq-brillo 1.8s linear infinite;
+  }
+  .bq-contraste-acciones .bq-adjunto {
+    animation: bq-aparece 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .bq-contraste-numero.is-pensando {
+    animation: bq-chat-pulso 1.4s ease-in-out infinite;
+  }
+  .is-en-curso .bq-contraste-balanza svg {
+    transform-origin: 50% 15%;
+    animation: bq-contraste-mece 1.8s ease-in-out infinite;
+  }
+  @keyframes bq-contraste-mece {
+    0%, 100% { transform: rotate(-9deg); }
+    50% { transform: rotate(9deg); }
+  }
+
+  /* Llega la propuesta: primero la opinión, después lo que se va y lo que queda. */
+  .bq-contraste-propuesta.is-nueva > * {
+    animation: bq-entra 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .bq-contraste-propuesta.is-nueva > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .bq-contraste-propuesta.is-nueva > :nth-child(n + 3) {
+    animation-delay: 120ms;
+  }
+  .bq-contraste-propuesta.is-nueva ins {
+    animation: bq-entra 260ms 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .bq-contraste-numero.is-aviso {
+    animation: bq-contraste-avisa 700ms ease-out;
+  }
+  @keyframes bq-contraste-avisa {
+    from { outline: 1.5px solid var(--tono); outline-offset: 0; }
+    to { outline: 1.5px solid transparent; outline-offset: 7px; }
+  }
+
+  /* Al resolver: el visto se dibuja y lo nuevo se asienta en la nota. */
+  .is-listo svg path {
+    stroke-dasharray: 24;
+    animation: bq-contraste-visto 260ms ease-out both;
+  }
+  @keyframes bq-contraste-visto {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
+  .bq-contraste-asienta {
+    border-radius: 3px;
+    animation: bq-contraste-asienta 1.8s ease-out both;
+  }
+  @keyframes bq-contraste-asienta {
+    0%, 35% { background-color: color-mix(in srgb, var(--bq-si) 32%, transparent); }
+    100% { background-color: transparent; }
+  }
+}
+.bq-contraste-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.bq-contraste-fila {
+  display: flex;
+  gap: 8px;
+}
+
 /* Formulario de preguntas del chat. */
 .bq-preguntas {
   display: flex;

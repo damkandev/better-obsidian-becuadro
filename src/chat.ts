@@ -1,5 +1,6 @@
 import { App, FileSystemAdapter, FileView, Notice, TFile, ItemView, Keymap, MarkdownRenderer, Menu, Platform, WorkspaceLeaf, debounce, setIcon } from "obsidian";
-import { Cita, Evento, Paso, Proveedor, argumentos, conCitas, leer, leerOpciones, leerPreguntas, lineas, paso, respuestas } from "./agentes";
+import { Acceso, Cita, Evento, Paso, Proveedor, argumentos, conCitas, contrastes, leer, leerOpciones, leerPreguntas, lineas, paso, resoluciones, respuestas } from "./agentes";
+import { guardarContraste, guardarResolucion } from "./contraste";
 import type Becuadro from "./main";
 
 export const CHAT = "becuadro-chat";
@@ -15,13 +16,37 @@ export const pathDelShell = () => ruta ??= new Promise<string>(resolve => {
     (_error: unknown, salida = "") => resolve(salida.includes("__PATH__") ? salida.split("__PATH__").pop()! : proceso.env.PATH ?? ""));
 });
 
+// Corre la CLI una vez. `alEvento` devuelve si mostró algo; `alFin` recibe un aviso si falló sin responder.
+export function lanzar(path: string, base: string, proveedor: Proveedor, mensaje: string, sesion: string | undefined, acceso: Acceso, alEvento: (ev: Evento) => boolean, alFin: (aviso?: string) => void) {
+  const hijo = requerir("child_process").spawn(proveedor, argumentos(proveedor, mensaje, sesion, acceso), {
+    cwd: base,
+    env: { ...proceso.env, PATH: path },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let resto = "", errores = "", respondio = false;
+  hijo.stdout.setEncoding("utf8");
+  hijo.stdout.on("data", (trozo: string) => {
+    const lineas = (resto + trozo).split("\n");
+    resto = lineas.pop()!;
+    for (const linea of lineas) for (const ev of leer(proveedor, linea)) respondio = alEvento(ev) || respondio;
+  });
+  hijo.stderr.setEncoding("utf8");
+  hijo.stderr.on("data", (trozo: string) => (errores = (errores + trozo).slice(-2000)));
+  hijo.on("error", (e: any) => alFin(e.code === "ENOENT"
+    ? `No encontré el comando «${proveedor}». Instala ${NOMBRES[proveedor]} e inicia sesión con tu suscripción desde la terminal.`
+    : String(e.message)));
+  hijo.on("close", (codigo: number | null, senal: string | null) =>
+    alFin(senal ? undefined : codigo && !respondio ? errores.trim().split("\n").slice(-6).join("\n") || `${NOMBRES[proveedor]} salió con código ${codigo}.` : undefined));
+  return hijo;
+}
+
 type Bloque = { el: HTMLElement; md: string; vuelta: number; pintar: () => void };
 // Un tramo de pasos entre dos textos de la respuesta: se despliega mientras trabaja y se pliega al terminar.
 type Grupo = { el: HTMLDetailsElement; resumen: HTMLElement; archivos: Set<string>; ultimo?: { etiqueta: string; el: HTMLElement; adjuntos: HTMLElement } };
 
 const ICONOS_PASO: Record<Paso["tipo"], string> = { leer: "file-text", listar: "folder-search", buscar: "search", escribir: "pencil-line", otro: "sparkle" };
 
-function etiqueta(p: Paso) {
+export function etiqueta(p: Paso) {
   const todos = (f: (a: string) => boolean) => p.archivos.length > 0 && p.archivos.every(f);
   if (p.tipo === "leer") {
     return todos(a => a.includes("/reuniones/")) ? "Leyendo reuniones y transcripciones" : todos(a => a.includes("/pitches/")) ? "Leyendo pitches" : "Leyendo notas";
@@ -57,7 +82,9 @@ export class Chat extends ItemView {
   private cajaCitas!: HTMLElement;
   private abrio = false; // ya se abrió la nota que creó esta respuesta
   nota?: TFile; // la nota que creó esta conversación
+  alTerminar?: () => void; // quien hizo el encargo espera el fin de la respuesta
   pagina = false; // en la pestaña principal, como página, en vez del panel derecho
+  private escrito = ""; // el texto completo de esta respuesta
   private grupo?: Grupo; // en la página: el tramo de pasos en curso
   private grupos: Grupo[] = []; // los tramos de esta respuesta, que se pliegan al terminar
 
@@ -172,10 +199,10 @@ export class Chat extends ItemView {
     return this.enviar({ visible, mensaje }, this.pagina); // en la página, el título ya dice qué se pidió
   }
 
-  // Respuestas del formulario de preguntas. Devuelve false si el chat aún está respondiendo.
-  responder(texto: string) {
+  // Respuestas del formulario de preguntas, o un encargo que se muestra corto y se envía completo. Devuelve false si el chat aún está respondiendo.
+  responder(texto: string, mensaje = texto) {
     if (this.hijo) return false;
-    this.enviar({ visible: texto, mensaje: texto });
+    this.enviar({ visible: texto, mensaje });
     return true;
   }
 
@@ -205,35 +232,22 @@ export class Chat extends ItemView {
     const proveedor = this.plugin.chat;
     const sesion = this.sesion;
     this.estado(true);
-    const hijo = requerir("child_process").spawn(proveedor, argumentos(proveedor, mensaje, sesion, this.plugin.acceso), {
-      cwd: this.base,
-      env: { ...proceso.env, PATH: await pathDelShell() },
-      stdio: ["ignore", "pipe", "pipe"],
+    const hijo = lanzar(await pathDelShell(), this.base, proveedor, mensaje, sesion, this.plugin.acceso, ev => this.aplicar(ev), aviso => {
+      if (this.hijo !== hijo) return;
+      this.hijo = undefined;
+      if (aviso) this.aviso(aviso);
+      for (const c of contrastes(this.escrito)) guardarContraste(this.app, c, this.nota);
+      for (const r of resoluciones(this.escrito)) guardarResolucion(this.app, r);
+      const listo = this.alTerminar;
+      this.alTerminar = undefined;
+      listo?.();
+      this.estado(false);
     });
     this.hijo = hijo;
     this.bloque = undefined;
     this.abrio = false;
+    this.escrito = "";
     if (this.pagina) this.paso(""); // la animación parte de inmediato, con «Pensando»
-    let resto = "", errores = "", respondio = false;
-    hijo.stdout.setEncoding("utf8");
-    hijo.stdout.on("data", (trozo: string) => {
-      const lineas = (resto + trozo).split("\n");
-      resto = lineas.pop()!;
-      for (const linea of lineas) for (const ev of leer(proveedor, linea)) respondio = this.aplicar(ev) || respondio;
-    });
-    hijo.stderr.setEncoding("utf8");
-    hijo.stderr.on("data", (trozo: string) => (errores = (errores + trozo).slice(-2000)));
-    const fin = (aviso?: string) => {
-      if (this.hijo !== hijo) return;
-      this.hijo = undefined;
-      if (aviso) this.aviso(aviso);
-      this.estado(false);
-    };
-    hijo.on("error", (e: any) => fin(e.code === "ENOENT"
-      ? `No encontré el comando «${proveedor}». Instala ${NOMBRES[proveedor]} e inicia sesión con tu suscripción desde la terminal.`
-      : String(e.message)));
-    hijo.on("close", (codigo: number | null, senal: string | null) =>
-      fin(senal ? undefined : codigo && !respondio ? errores.trim().split("\n").slice(-6).join("\n") || `${NOMBRES[proveedor]} salió con código ${codigo}.` : undefined));
   }
 
   citar(cita: Cita) {
@@ -286,6 +300,7 @@ export class Chat extends ItemView {
       this.bajar();
       return true;
     }
+    this.escrito += (ev.nuevo ? "\n\n" : "") + ev.texto;
     if (ev.nuevo || !this.bloque) {
       this.cortar();
       this.bloque = this.nuevoBloque();

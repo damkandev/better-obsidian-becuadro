@@ -1,6 +1,6 @@
 {
   "name": "better-obsidian-becuadro",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Becuadro Obsidian: plugin de Obsidian de becuadro, con su instalador",

@@ -6,8 +6,9 @@ import { HISTORIAL, Historial } from "./historial";
 import { SPRINTS, Sprints, opcionesSprints } from "./sprints";
 import { CHAT, Chat, NOMBRES, pathDelShell, PITCH, PaginaPitch, formularioOpciones, formularioPreguntas } from "./chat";
 import { borradores, traerCambios } from "./git";
-import { ACCESOS, leerIntegraciones, type Acceso, type Integracion, type Proveedor } from "./agentes";
-import { App, Editor, ItemView, Platform, PluginSettingTab, Setting, TAbstractFile, Keymap, Menu, Plugin, TFile, TFolder, Vault, WorkspaceLeaf, debounce, setIcon } from "obsidian";
+import { type PuntoConFechas, contrastar, marcarContraste, resumenContraste, resumenResolucion, yaResueltos } from "./contraste";
+import { ACCESOS, leerIntegraciones, type Acceso, type Integracion, type Proveedor, type Punto } from "./agentes";
+import { App, Editor, ItemView, Platform, PluginSettingTab, Setting, TAbstractFile, Keymap, Menu, Notice, Plugin, TFile, TFolder, Vault, WorkspaceLeaf, debounce, setIcon } from "obsidian";
 
 const NAV = "becuadro-nav";
 const INICIO = "becuadro-inicio";
@@ -118,6 +119,19 @@ export default class Becuadro extends Plugin {
         const vista = this.conversaciones().find(v => v.contentEl.contains(el));
         return !!vista?.responder(texto);
       }));
+      this.registerMarkdownCodeBlockProcessor("contraste", resumenContraste);
+      this.registerMarkdownCodeBlockProcessor("resolucion", (fuente, el) => resumenResolucion(this.app, fuente, el));
+      contrastar(this);
+      this.addCommand({
+        id: "contrastar",
+        name: "Contrastar el pitch con sus fuentes",
+        checkCallback: revisando => {
+          const archivo = this.app.workspace.getActiveFile();
+          if (!archivo || this.app.metadataCache.getFileCache(archivo)?.frontmatter?.tipo !== "pitch") return false;
+          if (!revisando) this.contrastar(archivo);
+          return true;
+        },
+      });
       // Seleccionar texto en una nota y mandarlo al chat para comentarlo.
       this.registerEvent(this.app.workspace.on("editor-menu", (menu, editor, info) => {
         const archivo = info.file;
@@ -175,15 +189,20 @@ export default class Becuadro extends Plugin {
     return this.saveData({ abiertas: [...this.abiertas], chat: this.chat, acceso: this.acceso, traeSolo: this.traeSolo });
   }
 
-  // El chat vive en el panel derecho; si ya está abierto, solo se muestra.
-  async abrirChat() {
+  // El chat vive en el panel derecho. Aquí queda listo aunque el panel esté cerrado, sin mostrarlo.
+  async panelChat() {
     let leaf = this.app.workspace.getLeavesOfType(CHAT)[0];
     if (!leaf) {
       leaf = this.app.workspace.getRightLeaf(false)!;
-      await leaf.setViewState({ type: CHAT, active: true });
+      await leaf.setViewState({ type: CHAT });
     }
-    await this.app.workspace.revealLeaf(leaf);
-    const vista = leaf.view as Chat;
+    await leaf.loadIfDeferred();
+    return leaf.view as Chat;
+  }
+
+  async abrirChat() {
+    const vista = await this.panelChat();
+    await this.app.workspace.revealLeaf(vista.leaf);
     vista.contentEl.querySelector("textarea")?.focus();
     return vista;
   }
@@ -193,12 +212,29 @@ export default class Becuadro extends Plugin {
       .map(l => l.view).filter((v): v is Chat => v instanceof Chat);
   }
 
+  // El contraste también va a la conversación que está armando esa nota, para que siga corrigiéndola.
+  async contrastar(archivo: TFile) {
+    const vista = await this.conversacionDe(archivo);
+    if (!vista.responder(`Contrastar «${archivo.basename}»`, CONTRASTAR(archivo.path, yaResueltos(archivo.path)))) return void new Notice("Espera a que termine la respuesta.");
+    marcarContraste(this.app, archivo.path, true);
+    vista.alTerminar = () => marcarContraste(this.app, archivo.path, false);
+  }
+
+  // La conversación que está armando esa nota; si no hay, el chat del panel. Queda a la vista.
+  async conversacionDe(archivo: TFile) {
+    const duena = this.conversaciones().find(v => v.nota?.path === archivo.path);
+    if (duena) await this.app.workspace.revealLeaf(duena.leaf);
+    return duena ?? await this.abrirChat();
+  }
+
+  encargoPostular(ruta: string, puntos: PuntoConFechas[], decididos: Punto[]) {
+    return POSTULAR(ruta, puntos, decididos);
+  }
+
   // El comentario va a la conversación que está armando esa nota; si no hay, al chat del panel.
   async comentar(editor: Editor, archivo: TFile) {
     const cita = { ruta: archivo.path, desde: editor.getCursor("from").line + 1, hasta: editor.getCursor("to").line + 1, texto: editor.getSelection() };
-    const duena = this.conversaciones().find(v => v.nota?.path === archivo.path);
-    if (duena) await this.app.workspace.revealLeaf(duena.leaf);
-    (duena ?? await this.abrirChat()).citar(cita);
+    (await this.conversacionDe(archivo)).citar(cita);
   }
 }
 
@@ -318,7 +354,7 @@ class Nav extends ItemView {
   }
 }
 
-// Lo que el botón «Crear pitch» le pide al chat. La nota queda en shaping y se termina comentándola.
+// Lo que el botón «Crear pitch» le pide al chat. La nota queda en backlog y se termina comentándola.
 // Ajustes del plugin: con qué suscripción conversa el chat y qué puede hacer.
 class Ajustes extends PluginSettingTab {
   constructor(app: App, private plugin: Becuadro) {
@@ -388,6 +424,51 @@ class Ajustes extends PluginSettingTab {
   }
 }
 
+const AFUERA = `Para lo que está fuera de la bóveda usa las herramientas que tengas: conectores, MCP, el navegador con la sesión de la persona o la terminal. Solo para leer: no edites ni mandes nada. Si una no puede abrir la fuente, prueba con otra antes de darla por no leída`;
+
+// Cómo se contrasta un pitch con sus fuentes. Lo usan «Crear pitch», al terminar el borrador, y «Contrastar», sobre cualquier pitch.
+const CONTRASTE = `Primero búscale errores y después defiéndelo. No cambies la nota en este paso.
+
+- **Lee las fuentes completas, no solo lo que citaste.** Parte por la bóveda: las transcripciones de ${RAIZ}/reuniones/, ${RAIZ}/fuentes/ y ${RAIZ}/preguntas/ si existen, los otros pitches y las tareas relacionadas. Sigue los enlaces de la nota. Lee también los documentos, planillas y chats que la bóveda enlaza. ${AFUERA}, y anota en «sin_leer» con qué probaste. Si el repositorio tiene código, comprueba lo que el pitch da por hecho.
+- **Busca los choques** del pitch consigo mismo (solución, fuera de alcance y prueba), con lo que dijo el cliente, con reglas y definiciones ya acordadas, con otros pitches y con el código. Incluye lo que se presenta como pedido del cliente y es propuesta nuestra.
+- **Por cada choque, busca también lo que el cliente dijo a favor del pitch.** Lo que dijo en una reunión vale tanto como un documento. Con las dos caras a la vista, da tu veredicto: si se contradicen, pesa más lo más reciente.
+- **Las citas son literales.** Cópialas del archivo tal como están, con sus errores de transcripción, y usa «[…]» si cortas. Cada una se busca en su archivo y se me avisa si no aparece. Si no hay una cita, deja la lista vacía y no la inventes.
+- Si no hay choques, deja «puntos» vacío. No agregues puntos menores para llenar.
+
+Entrega el resultado en un bloque de código con el lenguaje «contraste», un objeto JSON:
+\`\`\`contraste
+{"nota": "${RAIZ}/pitches/Nombre.md", "sin_leer": ["Qué fuente no pudiste leer y por qué"], "puntos": [{"texto": "Fragmento corto copiado tal cual de la nota, de una sola línea", "veredicto": "si, parte o no: si lo que dice el pitch se sostiene", "choca": "Una o dos líneas: qué choca", "contra": [{"cita": "…", "quien": "Nombre", "hora": "17:08:33", "fuente": "${RAIZ}/reuniones/AAAA-MM-DD/archivo.md"}], "favor": [], "queda": "Cómo debería quedar el pitch"}]}
+\`\`\`
+En «fuente» va la ruta exacta, sea una nota o un archivo de código de este repositorio; la dirección web, solo para lo que está afuera. Las citas de la bóveda las comprueba el plugin, que también calcula su fecha. A las que tienen dirección web agrégales "comprobada": true si abriste la fuente y la cita está tal cual, o false si no está, y "fecha": "AAAA-MM-DD" con el día en que se escribió o cambió, si aparece. Si no pudiste abrirla, no pongas «comprobada». El bloque se me muestra destacado sobre la nota, así que no repitas su contenido en la respuesta.`;
+
+const CONTRASTAR = (ruta: string, resueltos: Punto[]) => `Contrasta el pitch «${ruta}» con sus fuentes. ${CONTRASTE}
+${resueltos.length ? `\nEstos puntos ya los resolví. No los repitas, salvo que una fuente nueva los contradiga:\n${resueltos.map(p => `- «${p.texto}»: ${p.resolucion?.opinion}`).join("\n")}\n` : ""}
+Después dime en dos o tres líneas qué puntos necesitan mi decisión.`;
+
+const VARIOS = `- **Se aprueban juntos.** Tus cambios no pueden contradecirse ni tocar la misma frase. Si un cambio resuelve dos puntos, ponlo en uno y en el otro deja «cambios» vacío y dilo en «opinion».
+- Entrega el bloque de cada punto apenas lo tengas, sin esperar a los demás.
+`;
+
+// Lo que pide «Postular resolución», para un punto o para varios juntos.
+const POSTULAR = (ruta: string, puntos: PuntoConFechas[], decididos: Punto[]) => `Dime cómo resolverías ${puntos.length > 1 ? `estos ${puntos.length} choques` : "este choque"} entre el pitch «${ruta}» y sus fuentes:
+
+${JSON.stringify(puntos.length > 1 ? puntos : puntos[0], null, 2)}
+${decididos.length ? `\nEsto ya está decidido o propuesto en el mismo pitch. No lo contradigas:\n${decididos.map(p => `- «${p.texto}»: ${p.resolucion!.opinion}`).join("\n")}\n` : ""}
+Lee la nota completa y, alrededor de cada cita, lo que se estaba conversando. Después da tu opinión:
+- Puedes conservar lo que dice el pitch, lo que dicen las fuentes o una parte de cada uno. Elige lo que mejor resuelva el problema del cliente, no un punto medio por cortesía. El veredicto y «queda» son un punto de partida: si no te convencen, dilo.
+- **Lo más reciente pesa más.** Cada cita trae su fecha y hace cuánto fue, de la más nueva a la más antigua. Si dos se contradicen, manda la última, y con más razón cuanto más tiempo pasó entre ellas: lo que el cliente dice hoy reemplaza lo que dijo o acordó hace semanas. Eso vale también entre un documento y una reunión.
+- La fecha no basta si la cita nueva habla de otra cosa o es un comentario al pasar frente a un acuerdo explícito. En ese caso explica por qué no la sigues. Si una cita no tiene fecha, búscala en su fuente; si no aparece, no asumas que es reciente.
+- **Comprueba las citas de afuera.** Las que dicen "comprobada": "falta" no las ha revisado nadie: abre su fuente y busca la frase tal cual, con su fecha. ${AFUERA}. Una cita que no aparece en su fuente no cuenta. Informa el resultado en «fuera», con la fuente y la cita copiadas igual; deja afuera las que no pudiste abrir y dilo en «opinion».
+- Revisa si después de la última cita se dijo algo más sobre este tema en las reuniones. Si lo encuentras, pesa más que las citas de arriba.
+- Si falta algo que solo el cliente puede responder, no decidas por él: el cambio lo deja escrito como pendiente de validar, con la pregunta.
+- Cambia lo mínimo, e incluye las otras frases de la nota que quedarían contradiciendo la resolución. No toques las propiedades ni el Log.
+${puntos.length > 1 ? VARIOS : ""}
+No edites la nota: el cambio se aplica si yo lo apruebo, y ahí se agrega la línea del Log. Responde solo con ${puntos.length > 1 ? "un bloque de código por punto" : "un bloque de código"} con el lenguaje «resolucion», un objeto JSON:
+\`\`\`resolucion
+{"nota": "${ruta}", "texto": ${puntos.length > 1 ? '"El «texto» del punto, copiado igual"' : JSON.stringify(puntos[0].texto)}, "conserva": "pitch, fuentes o ambas", "opinion": "Dos a cuatro líneas: qué conservarías y por qué, con la fecha de lo que mandó", "cambios": [{"antes": "Texto copiado tal cual de la nota, con sus marcas de Markdown, tan largo como haga falta para que aparezca una sola vez", "despues": "Cómo queda; vacío si se borra"}], "fuera": [{"fuente": "https://…", "cita": "La misma cita de arriba", "comprobada": true, "fecha": "AAAA-MM-DD, si aparece"}], "log": "La línea para el Log de la nota, con el formato de las que ya tiene y su fuente enlazada: quién — qué se decidió y por qué. Sin guion ni fecha"}
+\`\`\`
+Si el pitch queda igual, deja «cambios» vacío. Si después conversamos este punto y cambia tu propuesta, entrega el bloque de nuevo, completo.`;
+
 const CREAR_PITCH = `Vamos a armar un pitch nuevo para esta bóveda, conversando conmigo. Va en dos pasos: primero me propones opciones y yo elijo; recién ahí escribes.
 
 1. Lee ${RAIZ}/README.md y ${RAIZ}/plantillas/Pitch.md para saber cómo se escribe un pitch aquí. Lee los pitches de ${RAIZ}/pitches/: sirven de ejemplo y no hay que repetir lo que ya cubren.
@@ -397,15 +478,16 @@ const CREAR_PITCH = `Vamos a armar un pitch nuevo para esta bóveda, conversando
 [{"titulo": "Nombre como los pitches existentes", "problema": "Una línea: a quién afecta y qué pasa hoy", "evidencia": "Una o dos líneas: qué se dijo y quién lo pidió", "fuentes": ["${RAIZ}/reuniones/AAAA-MM-DD/archivo.md"]}]
 \`\`\`
 En «fuentes» van las rutas exactas de las reuniones que sostienen la opción. El bloque se me muestra como fichas para elegir.
-4. Cuando elija, crea la nota en ${RAIZ}/pitches/ a partir de la plantilla, con estado shaping. Llena solo lo que las reuniones sostienen y enlaza la reunión de donde sale cada dato. Donde falte información, deja la pregunta en la sección en vez de inventar. Agrega la primera línea del Log. No hagas commit: la nota queda como borrador hasta que yo la suba con el botón «Subir».
-5. Después responde corto y termina con 2 a 4 preguntas para completar el pitch, en un bloque de código con el lenguaje «preguntas»: una pregunta por línea, sin numerar. Si hay respuestas probables, agrégalas en la misma línea separadas por « | », por ejemplo:
+4. Cuando elija, crea la nota en ${RAIZ}/pitches/ a partir de la plantilla, con estado backlog aunque la plantilla traiga otro. Llena solo lo que las reuniones sostienen y enlaza la reunión de donde sale cada dato. Donde falte información, deja la pregunta en la sección en vez de inventar. Agrega la primera línea del Log. Deja \`id\` vacío: se numera al subirlo. No hagas commit: la nota queda como borrador hasta que yo la suba con el botón «Subir».
+5. Contrasta el borrador con sus fuentes. ${CONTRASTE}
+6. Después responde corto y termina con 2 a 4 preguntas para completar el pitch, en un bloque de código con el lenguaje «preguntas»: una pregunta por línea, sin numerar. Parte por lo que el contraste dejó sin resolver. Si hay respuestas probables, agrégalas en la misma línea separadas por « | », por ejemplo:
 \`\`\`preguntas
 ¿Quién fija la hora de la entrevista? | El cliente | Nosotros | El candidato elige entre horarios
 ¿Cuántas entrevistas agendan a la semana?
 \`\`\`
 El bloque se me muestra como formulario.
 
-Después te voy a responder o comentar fragmentos de la nota. Con cada respuesta, edita la nota y pregunta lo que siga faltando, en el mismo formato, hasta que el pitch quede completo. No cambies otras notas.`;
+Después te voy a responder o comentar fragmentos de la nota. Con cada respuesta, edita la nota y pregunta lo que siga faltando, en el mismo formato, hasta que el pitch quede completo. Si el cambio resuelve o crea un choque, entrega de nuevo el bloque «contraste» completo, solo con los puntos que siguen vigentes. No cambies otras notas.`;
 
 class Inicio extends ItemView {
   navigation = true; // abrir una nota desde aquí la abre en esta misma pestaña

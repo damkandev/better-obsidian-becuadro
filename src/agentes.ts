@@ -10,14 +10,15 @@ export type Evento =
   | { tipo: "error"; texto: string };
 
 // Un fragmento de una nota que la persona seleccionó para comentarlo en el chat.
-export type Cita = { ruta: string; desde: number; hasta: number; texto: string };
+// `contexto` acompaña al mensaje sin mostrarse: lo que el agente necesita para responder sobre ese fragmento.
+export type Cita = { ruta: string; desde: number; hasta: number; texto: string; contexto?: string };
 
 export const lineas = (c: Cita) => (c.desde === c.hasta ? `línea ${c.desde}` : `líneas ${c.desde}-${c.hasta}`);
 
 // Cada fragmento va citado con su nota y sus líneas, antes del comentario.
 export function conCitas(comentario: string, citas: Cita[]): string {
   const bloques = citas.map(c => `Sobre ${c.ruta}, ${lineas(c)}:\n${c.texto.split("\n").map(l => `> ${l}`).join("\n")}`);
-  return [...bloques, comentario].join("\n\n");
+  return [...bloques, comentario, ...new Set(citas.flatMap(c => c.contexto ?? []))].join("\n\n");
 }
 
 // Preguntas que el chat escribe en un bloque ```preguntas: una por línea, con respuestas sugeridas tras « | ».
@@ -48,6 +49,196 @@ export function leerOpciones(fuente: string): Opcion[] | null {
     evidencia: String(o.evidencia ?? ""),
     fuentes: Array.isArray(o.fuentes) ? o.fuentes.map(String) : [],
   }));
+}
+
+// El contraste de un pitch con sus fuentes, que el chat escribe en un bloque ```contraste (JSON): por cada choque, las citas
+// en contra y a favor, un veredicto y cómo queda el pitch.
+export type Veredicto = "si" | "parte" | "no";
+export type CitaFuente = { cita: string; quien: string; hora: string; fuente: string; fecha?: string; comprobada?: boolean };
+export type Punto = {
+  texto: string; veredicto: Veredicto; choca: string; contra: CitaFuente[]; favor: CitaFuente[]; queda: string;
+  resolucion?: Propuesta; resuelto?: boolean; cuando?: string; // cuándo se aprobó
+};
+// Cómo resolvería un punto el agente. Los cambios se aplican solo si la persona los aprueba.
+export type Conserva = "pitch" | "fuentes" | "ambas";
+export type Cambio = { antes: string; despues: string };
+export type Propuesta = { conserva: Conserva; opinion: string; cambios: Cambio[]; log?: string };
+// Una cita de fuera de la bóveda que el agente buscó en su fuente con sus herramientas.
+export type Fuera = { fuente: string; cita: string; comprobada: boolean; fecha?: string };
+export type Resolucion = Propuesta & { nota: string; texto: string; fuera?: Fuera[] };
+export type Contraste = { nota: string; sinLeer: string[]; puntos: Punto[] };
+
+// Mientras llega incompleto, null.
+export function leerContraste(fuente: string): Contraste | null {
+  let d: any;
+  try { d = JSON.parse(fuente); } catch { return null; }
+  if (!Array.isArray(d?.puntos)) return null;
+  const citas = (lista: any): CitaFuente[] => (Array.isArray(lista) ? lista : []).filter(c => c?.cita)
+    .map(c => ({ cita: String(c.cita), quien: String(c.quien ?? ""), hora: String(c.hora ?? ""), fuente: String(c.fuente ?? ""), ...(c.fecha ? { fecha: String(c.fecha) } : {}), ...(typeof c.comprobada === "boolean" ? { comprobada: c.comprobada } : {}) }));
+  return {
+    nota: String(d.nota ?? ""),
+    sinLeer: Array.isArray(d.sin_leer) ? d.sin_leer.map(String) : [],
+    puntos: d.puntos.filter((p: any) => p?.texto).map((p: any): Punto => ({
+      texto: String(p.texto),
+      veredicto: p.veredicto === "si" || p.veredicto === "no" ? p.veredicto : "parte",
+      choca: String(p.choca ?? ""),
+      contra: citas(p.contra),
+      favor: citas(p.favor),
+      queda: String(p.queda ?? ""),
+      ...(p.resolucion ? { resolucion: propuesta(p.resolucion) } : {}),
+      ...(p.resuelto ? { resuelto: true } : {}),
+      ...(p.cuando ? { cuando: String(p.cuando) } : {}),
+    })),
+  };
+}
+
+// La ruta de una fuente que está en el mismo repositorio que la bóveda, como el código. Sin archivos ocultos ni salidas de la carpeta.
+export function enElRepo(fuente: string): string | null {
+  const web = fuente.match(/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[^/]+\/([^#?]+)/);
+  if (!web && /^\w+:\/\//.test(fuente)) return null;
+  const ruta = web ? decodeURIComponent(web[1]) : fuente.replace(/:\d+(-\d+)?$/, "");
+  return /\.\w+$/.test(ruta) && !ruta.startsWith("/") && !ruta.split("/").some(p => p.startsWith(".")) ? ruta : null;
+}
+
+// De cuándo es una cita, como AAAA-MM-DD. En un Log, cada línea trae la suya; si no, la del archivo. Fuera de la bóveda, la que dio el agente.
+export function fechaDe(cita: CitaFuente, documento: string | null, linea: number | null): string | null {
+  const dos = (n: string) => n.padStart(2, "0");
+  if (documento !== null) {
+    const log = linea ? documento.split("\n")[linea - 1]?.match(/^\s*[-*] (\d{1,2})\/(\d{1,2})\/(\d{4})\b/) : null;
+    if (log) return `${log[3]}-${dos(log[2])}-${dos(log[1])}`;
+    const deArchivo = cita.fuente.match(/\d{4}-\d{2}-\d{2}/g)?.pop() ?? documento.match(/^---\n[\s\S]*?^fecha: *["']?(\d{4}-\d{2}-\d{2})[\s\S]*?\n---\n/m)?.[1];
+    if (deArchivo) return deArchivo;
+  }
+  return cita.fecha?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0] ?? null;
+}
+
+// Días de calendario, no de 24 horas: lo de anoche es «ayer».
+export function haceCuanto(fecha: string, hoy: Date): string {
+  const [a, m, d] = fecha.split("-").map(Number);
+  const dias = Math.round((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(a, m - 1, d)) / 864e5);
+  if (dias < 0) return "";
+  if (dias < 2) return dias ? "ayer" : "hoy";
+  if (dias < 30) return `hace ${dias} días`; // en días: dos citas de un mismo mes se distinguen
+  return dias < 60 ? `hace ${Math.floor(dias / 7)} semanas` : `hace ${Math.floor(dias / 30)} meses`;
+}
+
+type Momento = { fecha: string | null; hora: string };
+export const masReciente = (a: Momento, b: Momento) =>
+  (b.fecha ?? "").localeCompare(a.fecha ?? "") || b.hora.localeCompare(a.hora, "es", { numeric: true });
+
+const propuesta = (d: any): Propuesta => ({
+  conserva: d.conserva === "pitch" || d.conserva === "fuentes" ? d.conserva : "ambas",
+  opinion: String(d.opinion ?? ""),
+  cambios: (Array.isArray(d.cambios) ? d.cambios : []).filter((c: any) => c?.antes && typeof c.despues === "string").map((c: any) => ({ antes: String(c.antes), despues: c.despues })),
+  ...(d.log ? { log: String(d.log) } : {}),
+});
+
+// La resolución llega en un bloque ```resolucion (JSON). Dice de qué punto es con su mismo fragmento: el número puede cambiar.
+export function leerResolucion(fuente: string): Resolucion | null {
+  let d: any;
+  try { d = JSON.parse(fuente); } catch { return null; }
+  if (!d?.texto) return null;
+  const fuera: Fuera[] = (Array.isArray(d.fuera) ? d.fuera : []).filter((f: any) => f?.fuente && f.cita && typeof f.comprobada === "boolean")
+    .map((f: any) => ({ fuente: String(f.fuente), cita: String(f.cita), comprobada: f.comprobada, ...(f.fecha ? { fecha: String(f.fecha) } : {}) }));
+  return { nota: String(d.nota ?? ""), texto: String(d.texto), ...propuesta(d), ...(fuera.length ? { fuera } : {}) };
+}
+
+// Las citas de un punto con lo que el agente comprobó afuera.
+export const comprobar = (citas: CitaFuente[], fuera: Fuera[] = []): CitaFuente[] => citas.map(c => {
+  const f = fuera.find(f => f.fuente === c.fuente && f.cita === c.cita);
+  return f ? { ...c, comprobada: f.comprobada, ...(f.fecha ? { fecha: f.fecha } : {}) } : c;
+});
+
+// Los bloques terminados y bien escritos de una respuesta.
+const bloques = <T>(respuesta: string, lenguaje: string, leer: (fuente: string) => T | null): T[] =>
+  [...respuesta.matchAll(new RegExp(`^\`\`\`${lenguaje}\\n([\\s\\S]*?)\\n\`\`\``, "gm"))].map(m => leer(m[1])).filter(b => b !== null);
+export const contrastes = (respuesta: string) => bloques(respuesta, "contraste", leerContraste);
+export const resoluciones = (respuesta: string) => bloques(respuesta, "resolucion", leerResolucion);
+
+// Un texto sin marcas de Markdown, en minúsculas y con espacios simples, y de dónde viene cada letra.
+function plano(texto: string) {
+  let letras = "";
+  const origen: number[] = [];
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if ("*_`>".includes(c)) continue;
+    const letra = /\s/.test(c) ? " " : c.toLowerCase();
+    if (letra === " " && (!letras || letras.endsWith(" "))) continue;
+    letras += letra;
+    for (let j = 0; j < letra.length; j++) origen.push(i);
+  }
+  return { letras, origen };
+}
+
+// Dónde está un fragmento en un documento, en posiciones del original.
+export function buscar(documento: string, fragmento: string, desde = 0): [number, number] | null {
+  const aguja = plano(fragmento).letras.trim();
+  if (!aguja) return null;
+  const { letras, origen } = plano(documento);
+  const inicio = desde ? origen.findIndex(o => o >= desde) : 0;
+  const i = inicio < 0 ? -1 : letras.indexOf(aguja, inicio);
+  return i < 0 ? null : [origen[i], origen[i + aguja.length - 1] + 1];
+}
+
+// El cuerpo de un pitch: entre las propiedades y el Log, que repiten sus frases.
+function cuerpo(nota: string): [number, number] {
+  const log = nota.search(/^#+ Log\s*$/m);
+  return [nota.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0, log < 0 ? nota.length : log];
+}
+
+// Dónde está un fragmento en el cuerpo de un pitch.
+export function enNota(nota: string, fragmento: string): [number, number] | null {
+  const [desde, hasta] = cuerpo(nota);
+  return buscar(nota.slice(0, hasta), fragmento, desde);
+}
+
+// Qué tramos de la nota cambia una resolución, en orden. Cada cambio reemplaza un texto exacto que aparece una sola vez en el
+// cuerpo; si alguno no calza o se cruza con otro, null: no se aplica ninguno. La línea del Log va después de la última.
+export type Tramo = { desde: number; hasta: number; texto: string };
+export function tramos(nota: string, cambios: Cambio[], log?: string): Tramo[] | null {
+  const [inicio, final] = cuerpo(nota), zona = nota.slice(inicio, final), lista: Tramo[] = [];
+  let fin = 0;
+  for (const { antes, despues, i } of cambios.map(c => ({ ...c, i: zona.indexOf(c.antes) })).sort((a, b) => a.i - b.i)) {
+    if (i < fin || zona.indexOf(antes, i + 1) >= 0) return null;
+    fin = i + antes.length;
+    lista.push({ desde: inicio + i, hasta: inicio + fin, texto: despues });
+  }
+  if (!log) return lista;
+  const titulo = nota.match(/^(#+) Log[ \t]*$/m);
+  if (!titulo) return [...lista, { desde: nota.length, hasta: nota.length, texto: `${nota.endsWith("\n") ? "" : "\n"}\n# Log\n\n${log}\n` }];
+  const desde = titulo.index! + titulo[0].length, resto = nota.slice(desde), otra = resto.search(new RegExp(`^#{1,${titulo[1].length}} `, "m"));
+  const lineas = (otra < 0 ? resto : resto.slice(0, otra)).trimEnd(), aqui = desde + lineas.length;
+  return [...lista, { desde: aqui, hasta: aqui, texto: `${lineas ? "\n" : "\n\n"}${log}` }];
+}
+
+export function aplicar(nota: string, cambios: Cambio[], log?: string): string | null {
+  const lista = tramos(nota, cambios, log);
+  if (!lista) return null;
+  let nueva = "", fin = 0;
+  for (const { desde, hasta, texto } of lista) {
+    nueva += nota.slice(fin, desde) + texto;
+    fin = hasta;
+  }
+  return nueva + nota.slice(fin);
+}
+
+// Una línea del Log con la fecha del día en que se aprobó, no la del día en que se propuso.
+export function lineaDeLog(texto: string, hoy: Date): string {
+  const limpio = texto.replace(/\s+/g, " ").trim().replace(/^[-*] /, "").replace(/^\d{1,2}\/\d{1,2}\/\d{4}\s*[·—-]?\s*/, "");
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `- ${dos(hoy.getDate())}/${dos(hoy.getMonth() + 1)}/${hoy.getFullYear()} · ${limpio}`;
+}
+
+// La línea de una cita literal, desde 1. Si la cita tiene cortes («…» o «[…]»), cada parte tiene que estar, en orden.
+export function lineaDe(documento: string, cita: string): number | null {
+  let primera: number | null = null, desde = 0;
+  for (const parte of cita.split(/\[?(?:…|\.\.\.)\]?/).filter(p => p.trim())) {
+    const lugar = buscar(documento, parte, desde);
+    if (!lugar) return null;
+    primera ??= documento.slice(0, lugar[0]).split("\n").length;
+    desde = lugar[1];
+  }
+  return primera;
 }
 
 // Qué hace una herramienta, para la animación de la página: leer, listar, buscar o escribir, y sobre qué archivos.
