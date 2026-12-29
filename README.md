@@ -98,7 +98,11 @@ npm install
 npm run dev     # recompila main.js al guardar
 npm run build   # revisa tipos y compila
 npm test        # prueba el instalador en bóvedas temporales, cómo se leen las CLIs del chat y las cuentas de los sprints
+npm run fotos   # fotografía cada pantalla en claro y en oscuro y avisa qué cambió
+npm run oculto  # maneja un Obsidian sin ventana, para mirar y probar algo puntual
 ```
+
+`fotos` y `oculto` (solo macOS) abren una copia de Obsidian que no aparece en pantalla ni en el Dock, con una bóveda de demostración y sin tocar el Obsidian que tengas abierto. Las fotos aprobadas quedan en tu computador: si un cambio es a propósito, `npm run fotos aprobar`. Los demás usos están al inicio de `visual/oculto.js` y `visual/fotos.js`.
 
 Para probarlo, enlaza el repo como `.obsidian/plugins/becuadro-linear/` de una bóveda y activa «Becuadro Obsidian» en Configuración → Complementos de la comunidad.
 

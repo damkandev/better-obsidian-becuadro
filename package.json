@@ -21,6 +21,8 @@
     "prepare": "npm run build",
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=cjs --target=es2022 --external:obsidian --external:electron --external:@codemirror/* --external:@lezer/* --outfile=main.js",
     "dev": "esbuild src/main.ts --bundle --format=cjs --target=es2022 --external:obsidian --external:electron --external:@codemirror/* --external:@lezer/* --outfile=main.js --sourcemap=inline --watch",
+    "oculto": "node visual/oculto.js",
+    "fotos": "node visual/fotos.js",
     "test": "node setup/prueba.js && node setup/prueba-agentes.js && node setup/prueba-sprints.js"
   },
   "engines": {

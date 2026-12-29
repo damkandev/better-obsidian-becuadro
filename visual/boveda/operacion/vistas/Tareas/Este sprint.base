@@ -1,0 +1,18 @@
+filters:
+  and:
+    - file.inFolder("operacion/tareas")
+    - este_sprint == true
+properties:
+  file.name:
+    displayName: Tarea
+views:
+  - type: table
+    name: Este sprint
+    order:
+      - file.name
+      - estado
+      - tamaño
+      - encargado
+      - prioridad
+    columnSize:
+      file.name: 380

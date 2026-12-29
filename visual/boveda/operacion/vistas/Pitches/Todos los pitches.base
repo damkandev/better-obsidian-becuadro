@@ -1,0 +1,29 @@
+filters:
+  and:
+    - file.inFolder("operacion/pitches")
+    - tipo == "pitch"
+formulas:
+  orden_prioridad: if(prioridad == "alta", "1 · Alta", if(prioridad == "media", "2 · Media", if(prioridad == "baja", "3 · Baja", "4 · Sin prioridad")))
+properties:
+  file.name:
+    displayName: Pitch
+views:
+  - type: becuadro-lista
+    name: Lista
+    groupBy:
+      property: estado
+      direction: ASC
+    order:
+      - file.name
+      - problema
+      - prioridad
+      - shaper
+      - tamaño
+    sort:
+      - property: formula.orden_prioridad
+        direction: ASC
+  - type: becuadro-historial
+    name: Historial
+  - type: becuadro-sprints
+    name: Sprints
+    inicio: 2026-12-07
