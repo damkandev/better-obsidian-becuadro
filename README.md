@@ -1,82 +1,93 @@
 # Becuadro Obsidian
 
-Plugin de Obsidian con el que becuadro lleva pitches y tareas, con el orden y la densidad de Linear.
+Un plugin que convierte una bóveda de Obsidian en el lugar donde un equipo decide qué construir y sigue cómo va. Cada pitch y cada tarea es una nota en Markdown, guardada en git. El plugin les pone una lista, un calendario de sprints y a Claude o Codex para escribirlas y revisarlas.
 
-![Los pitches de una bóveda en la vista Lista, agrupados por estado, con prioridad, shaper, tamaño y avance](docs/despues-pitches.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/lista-oscuro.jpg">
+  <img src="docs/lista-claro.jpg" alt="Los pitches de una bóveda agrupados por estado, con su ID, prioridad, shaper, tamaño y avance">
+</picture>
 
-```console
-npx github:damkandev/better-obsidian-becuadro
-```
+## Para qué sirve
 
-## Antes y después
+Un **pitch** describe un problema y cómo se va a resolver. Sale de lo que el cliente dijo en las reuniones, y ahí aparecen tres problemas:
 
-La misma bóveda, sin el plugin y con él. Los datos son de una bóveda de demostración.
-
-| Sin el plugin | Con el plugin |
+| Lo que pasa | Lo que hace el plugin |
 | --- | --- |
-| ![Tabla de Bases con los pitches como enlaces y texto plano](docs/antes-pitches.jpg) | ![Vista Lista con íconos de estado, prioridad, iniciales del shaper y avance](docs/despues-pitches.jpg) |
-| ![Nota de un pitch con propiedades en texto y el flujo en monoespaciado](docs/antes-pitch.jpg) | ![La misma nota con propiedades con ícono y el flujo dibujado en fichas](docs/despues-pitch.jpg) |
+| Lo que dijo el cliente queda perdido en las transcripciones. | Las lee y propone pitches, cada uno con sus fuentes. |
+| El pitch termina diciendo algo que el cliente no dijo, o que después cambió. | Lo contrasta con las fuentes y marca cada choque sobre el texto. |
+| Nadie sabe qué está en curso, qué se atrasó ni qué cabe en el sprint. | Lo muestra en una lista y en un calendario que se actualizan solos. |
 
-## Qué hace
+Todo queda en las notas. Quien no usa el plugin las abre y las edita igual.
 
-- **Lista de pitches.** Una vista de Bases que agrupa los pitches por estado, con un ícono de avance como el de Linear. Cada pitch se despliega para mostrar sus tareas, y el estado, la prioridad, el tamaño y las personas se cambian con un clic.
-- **Sprints.** Un calendario que baja semana por semana, con cada sprint como una franja de color y sus pitches debajo, en fila: cada uno empieza donde termina el anterior y dura lo que dice su tamaño, sin contar los fines de semana. Van primero los listos, después los que están en curso y al final los que faltan, en el orden de la vista; si uno se atrasa, corre a los que siguen. Los que se trabajan a la vez se ven uno bajo el otro. Un pitch va en el sprint de su `ciclo` o, si está vacío, en el que se comprometieron sus tareas; si se pasa del sprint, el bloque sigue en rojo y dice los días de atraso. Los pitches sin sprint quedan al lado: al arrastrar uno al calendario, dice si cabe antes de soltarlo, y al soltarlo se guarda en `ciclo`. Los sprints y los pitches se alargan o acortan desde sus bordes: el fin de un sprint corre los que siguen, y las fechas de un pitch se guardan en `inicio` y `fin`. Cada sprint lleva una marca «Demo y QA», con un bloque de 20 minutos por pitch, que se arrastra a otro día. También muestra las reuniones y el día de hoy. Los nombres de los sprints salen de `ciclos`, en `operacion/opciones.md`; la fecha de inicio, las horas de trabajo al día y las de S, M y L se cambian en las opciones de la vista.
-- **Panel lateral.** Un clic en una fila abre la nota a la derecha, sin perder la vista.
-- **Historial.** Una línea de tiempo con lo que pasó en los pitches y sus tareas. Sale de las líneas del `## Log` y de los cambios de estado en git.
-- **Notas de pitch más legibles.** Las propiedades llevan ícono y los bloques `flujo` y `flujo-chat` se dibujan como pasos y fichas.
-- **Navegación e Inicio.** La barra lateral muestra solo la carpeta `operacion/`, y las pestañas vacías abren un Inicio con las vistas y las notas recientes.
-- **Chat con Claude o Codex.** Un panel a la derecha (comando «Abrir chat» o el ícono de la barra) para conversar con Claude Code o Codex sobre la bóveda. Usa la suscripción con la que iniciaste sesión en esas CLIs, así que deben estar instaladas y con sesión iniciada. Qué pueden hacer depende de sus accesos (abajo), y la nota abierta va como contexto. Para comentar un fragmento, selecciónalo y elige «Comentar con Claude» en el clic derecho (o el comando «Comentar la selección en el chat»): queda citado con su nota y sus líneas sobre el campo de texto. Solo en escritorio.
-- **Accesos del chat.** En los ajustes del plugin se elige con qué suscripción conversa el chat (Claude o Codex) y qué puede hacer sin preguntar: solo leer y editar notas, todo menos commit y push, o todo. Con «todo» el chat corre comandos, usa internet y tus herramientas, y puede hacer commit y push sin preguntarte. Abajo muestra las integraciones que ve el chat (Google Sheets, Aside, Linear…), agrupadas en conectadas, en tu computador y falta iniciar sesión, con un botón a los conectores de claude.ai.
-- **Crear pitch.** Un botón en el Inicio abre, en la misma pestaña, una página donde Claude lee las reuniones y propone al menos tres pitches para problemas que ningún pitch cubre, cada uno con su evidencia y sus fuentes como adjuntos. Mientras trabaja, la página muestra cada paso: qué carpetas lista, qué reuniones lee y qué busca. Eliges una opción y escribe el borrador en `operacion/pitches/`. El borrador se abre al lado para comentarlo, y los comentarios vuelven a esa página. Las preguntas pendientes llegan como formulario: cada una con respuestas sugeridas para elegir con un clic y un campo libre, y «Responder» las manda juntas. También puedes comentar fragmentos de la nota; con cada respuesta el chat la va editando y pregunta lo que siga faltando.
-- **Contraste del pitch con sus fuentes.** Al terminar un borrador, «Crear pitch» lo compara con las reuniones, las fuentes, las reglas ya acordadas, los otros pitches y el código. Busca lo que choca y también lo que el cliente dijo a favor. La nota muestra cada fragmento en rojo si no se sostiene, en azul si se sostiene en parte y en verde si se sostiene. Al pasar el cursor aparecen las citas de los dos lados, quién lo dijo, a qué hora, un enlace que abre la fuente en esa línea y cómo debería quedar. El plugin busca cada cita en su archivo, sea una nota o código del mismo repositorio, y avisa si no está. Lo que está afuera, como un documento o una web, lo comprueba Claude con sus herramientas. Cada cita dice de cuándo es, y las más recientes van primero. La barra sobre la nota lleva a cada punto y dice qué fuentes no se pudieron leer. En la misma ficha, «Postular resolución» le pide a Claude su opinión: conservar lo que dice el pitch, seguir a las fuentes o quedarse con una parte de cada uno, con el cambio exacto que haría. Si dos citas se contradicen, pesa más la más reciente. Mientras lo piensa, la ficha dice qué está haciendo y qué archivos abrió, y se puede detener. «Resolver» lo aplica a la nota y deja la decisión en su Log, con la fecha; Cmd+Z deshace las dos cosas. Con «Resolver varios», en la barra, se eligen puntos para postularlos o aprobarlos juntos: un solo agente ve el lote completo, y si un cambio deja a otro sin calzar, ese no se aplica y se propone de nuevo. Las propuestas corren aparte del chat, hasta tres a la vez. «Seguir en el chat» lleva el punto a la conversación para discutirlo. Lo resuelto deja de destacarse y se puede reabrir desde la barra. Para un pitch que ya existe, o que creó otro agente, usa el botón «Contrastar» de la barra o el comando «Contrastar el pitch con sus fuentes». El resultado se guarda en `.git/becuadro-contraste.json`: queda solo en tu computador y no se sube con la nota. Solo en escritorio.
-- **Borradores y «Subir».** Un pitch que git aún no conoce aparece como «Borrador» en la Lista y con una barra en la nota. «Subir» hace commit solo de esa nota y push; lo demás que tengas sin commit no se toca. Si la nota ya estaba subida y tiene cambios, la barra dice «Cambios sin subir». Mientras son borradores, el plugin los anota en `.git/info/exclude`, así un `git add -A` no los sube por error; ese archivo es local y no se sube al repo.
-- **ID de cada pitch.** Si la nota tiene la propiedad `id`, como ABC-7, se ve antes del nombre en la Lista. El plugin no la asigna: eso lo hace el repo de la bóveda, para que valga también en las notas de quien no usa el plugin. Al subir un pitch nuevo, el plugin espera su ID y lo trae.
-- **Los cambios llegan solos.** Al volver a Obsidian y cada minuto, el plugin trae lo que subieron otras personas y muestra qué notas cambiaron, con un clic para abrirlas. No mezcla commits que no has subido ni pisa notas con cambios. Se apaga en los ajustes.
-- **Traer cambios.** Un botón en el Inicio (y el comando «Traer cambios») baja lo que subieron otras personas y lo une con lo tuyo, sin tocar las notas que tengas sin commit. Si algo choca, dice qué notas son y deja todo como estaba. También cuida los borradores y lo que git ignora, que un `git pull` reemplaza sin avisar.
-- **El papel de becuadro.** Claro u oscuro según el tema de Obsidian, tipografía Commissioner y variables de plantilla como `[EMPRESA]` resaltadas.
+## El recorrido de un pitch
 
-![Historial de los pitches por día: cambios de etapa, tareas cerradas y acuerdos](docs/despues-historial.jpg)
+### 1. Crearlo desde las reuniones
 
-## Cómo se ve
+«Crear pitch», en el Inicio, lee las reuniones y propone problemas que ningún pitch cubre. Eliges uno, Claude escribe el borrador y te pregunta lo que falta. El borrador queda solo en tu computador hasta que aprietas «Subir».
 
-Todo sale de la misma bóveda de demostración. En las grabaciones, las respuestas de Claude están guardadas de antes y se repiten más rápido, así que en tu bóveda va a tardar más.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/crear-pitch-oscuro.jpg">
+  <img src="docs/crear-pitch-claro.jpg" alt="Tres opciones de pitch, cada una con su evidencia y las reuniones de donde sale">
+</picture>
 
-**Crear pitch: lee las reuniones y propone opciones.** Cada paso muestra los archivos que lee, y cada opción lleva su evidencia y sus fuentes.
+### 2. Contrastarlo con sus fuentes
 
-![Crear pitch: Claude lista archivos, lee los pitches y las reuniones, busca y propone seis opciones con sus fuentes](docs/crear-pitch-opciones.gif)
+Cada afirmación se compara con lo que se dijo en las reuniones, con las reglas ya acordadas, con los otros pitches y con el código. La nota la destaca en **rojo** si no se sostiene, en **azul** si se sostiene en parte y en **verde** si se sostiene.
 
-**Elegir una opción y responder las preguntas.** El borrador se abre al lado con la barra «Borrador» y el botón «Subir». Las preguntas llegan como formulario, y con las respuestas Claude edita la nota.
+Al pasar el cursor ves las citas a favor y en contra, quién lo dijo, cuándo y un enlace a esa línea. El plugin busca cada cita en su archivo y avisa si no está, como en la primera de esta captura:
 
-![Se elige una opción, el borrador se abre al lado y se responde el formulario de preguntas](docs/crear-pitch-borrador.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/contraste-oscuro.jpg">
+  <img src="docs/contraste-claro.jpg" alt="Un fragmento en rojo y su ficha: dos citas en contra, una de ellas marcada porque no aparece en la nota, y cómo debería quedar">
+</picture>
 
-**Comentar un fragmento.** El texto seleccionado queda citado con su nota y su línea sobre el campo del chat.
+### 3. Resolver los choques
 
-![Una línea del borrador citada en el chat, debajo del formulario de preguntas](docs/comentar.jpg)
+«Postular resolución» le pide a Claude su opinión y el cambio exacto que haría. Puedes resolver un punto o varios a la vez, o seguir la discusión en el chat. La nota no cambia hasta que aprietas «Resolver», y cada decisión queda anotada en su Log, con la fecha.
 
-**Chat al lado de la Lista.** El chat busca en las tareas y responde con enlaces a las notas. En la Lista, el pitch nuevo aparece como «Borrador».
+### 4. Llevarlo a un sprint
 
-![Pregunta en el chat lateral sobre las tareas que faltan, junto a la Lista de pitches](docs/chat.gif)
+Los pitches se arrastran al calendario, que dice si caben antes de soltarlos. Los que se trabajan a la vez se ven uno bajo el otro, los atrasados quedan en rojo y los que faltan se corren solos.
 
-**Ajustes.** Con qué suscripción conversa el chat, qué puede hacer sin preguntar y qué integraciones ve.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/sprints-oscuro.jpg">
+  <img src="docs/sprints-claro.jpg" alt="Calendario con un pitch atrasado en rojo, dos en curso en paralelo y uno que empieza la semana siguiente">
+</picture>
 
-![Ajustes del plugin: chat con Claude, accesos del chat e integraciones agrupadas](docs/ajustes.jpg)
+## Qué más trae
+
+- **Chat con Claude o Codex** al lado de la nota. Puedes citarle un fragmento para comentarlo.
+- **Historial** de lo que pasó en los pitches y sus tareas, día por día.
+- **Los cambios del equipo llegan solos.** El plugin revisa el repositorio cada minuto y te avisa qué notas cambiaron, sin pisar las que estás editando.
+- **Notas más fáciles de leer:** propiedades con ícono, flujos dibujados como pasos y tema claro u oscuro.
+
+El detalle de cada función está en la [guía](docs/guia.md).
 
 ## Instalación
 
-Requiere Node.js 24 o superior y Obsidian 1.10 o superior. Para el chat y «Crear pitch» hace falta además [Claude Code](https://claude.com/claude-code) o [Codex](https://github.com/openai/codex) instalado, con la sesión de tu suscripción iniciada en la terminal.
-
 ```console
 npx github:damkandev/better-obsidian-becuadro
 ```
+
+El mismo comando sirve para actualizar.
+
+| Necesitas | Para |
+| --- | --- |
+| Obsidian 1.10 o superior | Todo |
+| Node.js 24 o superior | El instalador |
+| La bóveda en un repositorio de git | Subir, traer cambios y el Historial |
+| [Claude Code](https://claude.com/claude-code) o [Codex](https://github.com/openai/codex), con tu sesión iniciada | El chat, «Crear pitch» y el contraste |
+
+El chat, «Crear pitch» y el contraste funcionan solo en escritorio y usan tu suscripción de Claude o Codex.
 
 El instalador pregunta en la misma terminal:
 
 ```
-♮ Becuadro Obsidian 2.2.0
+♮ Becuadro Obsidian 2.3.0
 
 ✔ ¿En qué bóveda lo instalo? ~/Documentos/operacion
 ✔ Compilar el plugin · ya venía compilado
-✔ Copiar el plugin · de 2.1.0 a 2.2.0
+✔ Copiar el plugin · de 2.2.0 a 2.3.0
 ✔ Activar el plugin · ya estaba activado
 ✔ Buscar las personas del equipo · 4 en operacion/opciones.md
 ✔ Revisar git · el historial usa los commits
@@ -90,6 +101,10 @@ El instalador pregunta en la misma terminal:
 Busca las bóvedas que Obsidian conoce en tu computador, o te deja escribir otra ruta. Copia el plugin en `.obsidian/plugins/becuadro-linear/`, lo activa y avisa si a la bóveda le falta `operacion/opciones.md` (de ahí salen las personas) o git (de ahí salen las fechas del historial).
 
 Desde una copia del repositorio, `npm install` y `npm run setup` hacen lo mismo con el código local.
+
+## Qué puede hacer Claude en tu bóveda
+
+Lo eliges en los ajustes del plugin: solo leer y editar notas, todo menos commit y push, o todo. **Viene en «todo»**, así que puede correr comandos, usar internet y hacer commit y push sin preguntarte. Si prefieres revisar antes, cámbialo después de instalar.
 
 ## Desarrollo
 
